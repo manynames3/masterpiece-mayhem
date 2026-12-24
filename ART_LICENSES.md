@@ -4,6 +4,8 @@
 
 All ten works are centuries old, and their artists died more than 70 years ago. The bundled files are downscaled copies (max 1600px) of the Wikimedia Commons files below. On **2026-10-25** each file page was checked through the Commons API (`prop=imageinfo&iiprop=extmetadata`), and every one reported `LicenseShortName: Public domain`, `Copyrighted: False`.
 
+The layers in `public/art/v2/` are made from the same *Girl with a Pearl Earring* file by `scripts/make-v2-art.py`; the dirt, curtain and painted face are original to this project.
+
 | # | Work | Artist, date | Holding institution | Commons source |
 |---|---|---|---|---|
 | 1 | Mona Lisa | Leonardo da Vinci, c. 1503–1519 | Musée du Louvre, Paris | https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg |

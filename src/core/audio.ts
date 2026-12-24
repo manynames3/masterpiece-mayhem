@@ -645,7 +645,7 @@ export class AudioEngine {
       if (this.ctx) this.reverb.buffer = this.makeImpulse(o.ambience);
     }
     if (!this.ctx) return;
-    if (changed) this.restartSong(0.8);
+    if (changed && this.musicOn) this.restartSong(0.8); // setMusic(true) starts it later
   }
 
   /** 0..1 restoration progress; extra layers of the arrangement bloom as it rises. */

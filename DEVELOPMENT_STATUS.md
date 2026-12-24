@@ -1,4 +1,11 @@
-# Development status — 2026-11-15
+# Development status — 2026-12-24
+
+## One-minute v2 prototype — 2026-12-24 (branch `v2-botched`, not deployed)
+- `v2.html` + `src/v2/`: one painting, start to finish. Rub the dirt off, shine a lamp to find the hidden green curtain, paint a new face, read about it in The Daily Daub, peel the sheet off. The existing game is unchanged at `/`.
+- The silly face goes on a clear sheet, never on the painting, and nothing calls it a restoration. The peel teaches that real repairs should be removable. `tests/unit/v2.test.ts` guards that wording.
+- Every step has a no-drawing button ("Clean it for me", "Show me", "Let Pip paint it").
+- Art layers are baked by `scripts/make-v2-art.py`. The curtain is our guess at what the Mauritshuis scans describe, and the game says so.
+- Not verified: real phones, real players, and review by an art teacher or conservator. No daily painting yet.
 
 ## Typography and buttons — 2026-11-14 (live, commit `df921c5`)
 - Six-step type scale (12–22px) replaces about 30 ad-hoc sizes; nothing a player reads is below 12px. Higher contrast on faint text; tabular digits for scores.

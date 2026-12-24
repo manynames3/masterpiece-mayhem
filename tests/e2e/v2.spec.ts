@@ -1,0 +1,64 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Drag across the painting; points are fractions of it. */
+async function drag(page: Page, pts: [number, number][]) {
+  const r = (await page.locator('.stage').boundingBox())!;
+  const at = ([x, y]: [number, number]) => [r.x + x * r.width, r.y + y * r.height] as const;
+  await page.mouse.move(...at(pts[0])); await page.mouse.down();
+  for (const p of pts.slice(1)) await page.mouse.move(...at(p), { steps: 14 });
+  await page.mouse.up();
+}
+const alpha = (page: Page, sel: string, x: number, y: number) => page.locator(sel).evaluate((c: HTMLCanvasElement, [px, py]) => c.getContext('2d')!.getImageData(px, py, 1, 1).data[3], [x, y]);
+
+test('v2: rub, reveal, paint, laugh, peel', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto('/v2.html');
+
+  // rubbing really removes dirt, and enough rubbing finishes the job
+  await expect(page.locator('.hint')).toHaveText('Rub the dirt off');
+  await page.waitForTimeout(900); // the opening demo wipe
+  expect(await alpha(page, 'canvas.top', 500, 900)).toBeGreaterThan(200);
+  const next = page.getByRole('button', { name: 'Eww' });
+  for (let y = 0.05; y < 1 && !(await next.isVisible()); y += 0.08) await drag(page, [[0.02, y], [0.98, y]]);
+  await next.click();
+
+  // the lamp finds the curtain
+  const paint = page.getByRole('button', { name: 'Now let me paint' });
+  for (let y = 0.1; y < 1 && !(await paint.isVisible()); y += 0.15) await drag(page, [[0.03, y], [0.97, y]]);
+  await expect(page.locator('.card')).toContainText('green curtain');
+  await paint.click();
+  await page.waitForTimeout(900); // zoom in
+
+  // finger paint, undo, done
+  const done = page.getByRole('button', { name: 'Done' });
+  await expect(done).toBeDisabled();
+  await page.getByRole('button', { name: 'red' }).click();
+  await drag(page, [[0.4, 0.5], [0.5, 0.52]]);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(done).toBeDisabled();
+  for (const y of [0.38, 0.42, 0.46, 0.5]) await drag(page, [[0.38, y], [0.5, y + 0.01]]);
+  await done.click();
+  await expect(page.locator('.card')).toContainText('Finger on plastic');
+
+  // the newspaper is a real picture
+  await page.getByRole('button', { name: 'Read the news' }).click();
+  await expect.poll(() => page.locator('.paper img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1080);
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  // the promise: the silly face comes off and the original is untouched
+  await page.getByRole('button', { name: 'Peel it off' }).click();
+  await expect(page.locator('.card')).toContainText('It comes off');
+  await expect(page.locator('.sheet')).toBeHidden();
+  await expect(page.locator('.stage > img')).toHaveAttribute('src', /clean/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('v2: can be finished without drawing at all', async ({ page }) => {
+  await page.goto('/v2.html');
+  for (const name of ['Clean it for me', 'Eww. What next?', 'Show me', 'Now let me paint', 'Let Pip paint it']) await page.getByRole('button', { name }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Read the news' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.card')).toContainText('Pip');
+});
