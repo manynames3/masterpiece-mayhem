@@ -33,7 +33,7 @@ const mute = h('button', { class: 'mute', type: 'button', 'aria-label': 'Mute so
   const off = mute.getAttribute('aria-pressed') !== 'true';
   mute.setAttribute('aria-pressed', String(off)); audio.setSound(!off);
 } });
-const room = h('main', { class: 'room' }, mute, h('div', { class: 'frame' }, stage, hint), card, h('div', { class: 'floor' }, bubble, crew), bar);
+const room = h('main', { class: 'room' }, h('i', { class: 'side l' }), h('i', { class: 'side r' }), mute, h('div', { class: 'frame' }, stage, hint), card, h('div', { class: 'floor' }, bubble, crew), bar);
 document.getElementById('v2')!.append(room);
 audio.setMusic(false); // a quiet gallery: the rubbing is the soundtrack
 addEventListener('pointerdown', () => audio.unlock());

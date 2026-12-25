@@ -5,6 +5,7 @@
 - The silly face goes on a clear sheet, never on the painting, and nothing calls it a restoration. The peel teaches that real repairs should be removable. `tests/unit/v2.test.ts` guards that wording.
 - Every step has a no-drawing button ("Clean it for me", "Show me", "Let Pip paint it").
 - Art layers are baked by `scripts/make-v2-art.py`. The curtain is our guess at what the Mauritshuis scans describe, and the game says so.
+- The room is a real old-master gallery: silk damask wall, carved gilt frame and oak chevron floor, all baked by `scripts/make-v2-room.py`. On wide screens the label hangs beside the painting, next to two neighbours. It replaced a plain white wall that looked cheap.
 - Not verified: real phones, real players, and review by an art teacher or conservator. No daily painting yet.
 
 ## Typography and buttons — 2026-11-14 (live, commit `df921c5`)

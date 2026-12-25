@@ -4,7 +4,7 @@
 
 All ten works are centuries old, and their artists died more than 70 years ago. The bundled files are downscaled copies (max 1600px) of the Wikimedia Commons files below. On **2026-10-25** each file page was checked through the Commons API (`prop=imageinfo&iiprop=extmetadata`), and every one reported `LicenseShortName: Public domain`, `Copyrighted: False`.
 
-The layers in `public/art/v2/` are made from the same *Girl with a Pearl Earring* file by `scripts/make-v2-art.py`; the dirt, curtain and painted face are original to this project.
+The layers in `public/art/v2/` are made from the same *Girl with a Pearl Earring* file by `scripts/make-v2-art.py`; the dirt, curtain and painted face are original to this project. So are the wall, frame and floor, made by `scripts/make-v2-room.py`.
 
 | # | Work | Artist, date | Holding institution | Commons source |
 |---|---|---|---|---|
