@@ -3,7 +3,8 @@ import { CHOO, GAGS, SPRAY, features, pose, row, type Gag } from '../../src/v2/a
 import { H, W, box } from '../../src/v2/paint';
 import { PAINTINGS } from '../../src/v2/paintings';
 import { GX, GY, judge, mixPaints, toGrid } from '../../src/v2/judge';
-import { LEVELS, starsFor } from '../../src/v2/levels';
+import { LEVELS, ready, starsFor } from '../../src/v2/levels';
+import { MAX_DROPS, TUBES, mix, recipe } from '../../src/v2/mix';
 import { ALL_LINES, LEVEL_WORDS, TEXT, WORDS, advice, looks, memoryHeadline, seconds, verdict } from '../../src/v2/text';
 
 describe('v2: the review reacts to the painting', () => {
@@ -21,7 +22,7 @@ describe('v2: the review reacts to the painting', () => {
 });
 
 describe('v2: words', () => {
-  const reviews = [90, 70, 55, 20].flatMap((percent) => [0.2, 0.9].flatMap((shape) => [0.3, 0.95].flatMap((color) => [0.3, 1].map((covered) => advice({ percent, shape, color, covered })))));
+  const reviews = [90, 70, 55, 20].flatMap((percent) => [0.2, 0.9].flatMap((shape) => [0.3, 0.95].flatMap((color) => [0.3, 1].flatMap((covered) => ([[1, 1, 1], [20, 0, 0], [-20, 0, 0], [0, 20, 0], [0, -20, 0], [0, 0, 20], [0, 0, -20]] as [number, number, number][]).map((bias) => advice({ percent, shape, color, covered, bias }))))));
   const all = [...reviews, ...[0, 1, 3].map((p) => looks(8, p)), ...[TEXT, WORDS.pearl, WORDS.mona, ...Object.values(LEVEL_WORDS)].flatMap((w) => Object.values(w)).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v).filter((x): x is string => typeof x === 'string'))), ...ALL_LINES.flatMap((l) => [l.headline, l.critic])];
   it('keeps every sentence short', () => {
     for (const t of all) for (const s of t.split(/(?<=[.!?])\s+/)) expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(10);
@@ -91,5 +92,29 @@ describe('v2 memory: the score is fair', () => {
   it('has twelve levels whose missing piece is on the canvas', () => {
     expect(LEVELS.map((l) => l.id)).toEqual(Object.keys(LEVEL_WORDS));
     for (const l of LEVELS) { const b = box(l.hole); expect(b.x0).toBeGreaterThan(0); expect(b.y0).toBeGreaterThan(0); expect(b.x1).toBeLessThan(W); expect(b.y1).toBeLessThan(H); expect(l.look).toBeGreaterThanOrEqual(5); }
+  });
+});
+
+describe('v2 memory: mixing paint', () => {
+  const [white, yellow, red, blue, brown, black] = TUBES.map((_, i) => i);
+  const rgb = (drops: number[]) => [1, 3, 5].map((i) => parseInt(mix(drops).slice(i, i + 2), 16));
+  it('mixes like real paint', () => {
+    for (let t = 0; t < TUBES.length; t++) expect(mix([t, t])).toBe(TUBES[t][1]);
+    const [r, g, b] = rgb([yellow, blue]); expect(g).toBeGreaterThan(r); expect(g).toBeGreaterThan(b); // green
+    const orange = rgb([yellow, red]); expect(orange[0]).toBeGreaterThan(orange[1]); expect(orange[1]).toBeGreaterThan(orange[2]);
+    expect(rgb([red, white])[1]).toBeGreaterThan(rgb([red])[1]); expect(rgb([red, black])[0]).toBeLessThan(rgb([red])[0]);
+    expect(mix([white, brown, red])).toBe(mix([red, white, brown]));
+    expect(recipe([red, white, white])).toBe('2 white, 1 red'); expect(MAX_DROPS).toBeGreaterThanOrEqual(8);
+  });
+  it('gives fewer ready paints as levels rise', () => {
+    LEVELS.forEach((l, i) => { if (i) expect(l.given).toBeLessThanOrEqual(LEVELS[i - 1].given); const r = ready(l.given); expect(new Set(r).size).toBe(l.given); for (const k of r) { expect(k).toBeGreaterThanOrEqual(0); expect(k).toBeLessThan(7); } });
+  });
+  it('names the color fix', () => {
+    const say = (bias: [number, number, number]) => advice({ percent: 55, shape: 0.9, color: 0.6, covered: 1, bias });
+    expect(say([-20, 3, 3])).toContain('Add some white'); expect(say([2, 3, 18])).toContain('Add a little blue');
+  });
+  it('knows when the colors are too dark', () => {
+    const inside = new Uint8Array(GX * GY).fill(1), px = (v: number) => new Uint8ClampedArray(GX * GY * 4).map((_, i) => (i % 4 === 3 ? 255 : v + (i % 40)));
+    expect(judge(toGrid(px(150), GX, GY, inside), toGrid(px(80), GX, GY, inside), 1).bias[0]).toBeLessThan(-10);
   });
 });

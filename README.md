@@ -30,12 +30,13 @@ Masterpiece Mayhem drops you *into* ten famous paintings. Brushstrokes become hi
 
 ## The memory game: Paint It Back
 
-![Three moments from level 1: Van Gogh's moon during the countdown, the moon being painted back from memory, and the score with one star](screenshots/v2-memory.jpg)
+![Three moments from level 1: mixing a green from white, yellow and blue, Van Gogh's moon painted back from memory, and the score](screenshots/v2-memory.jpg)
 
-A separate game at `/v2`. A few seconds to look, then a piece of the painting is gone, and you paint it back with seven colors picked from the missing piece itself. Filling only the missing piece is what real restorers call inpainting.
+A separate game at `/v2`. A few seconds to look, then a piece of the painting is gone, and you mix the colors and paint it back. Filling only the missing piece is what real restorers call inpainting.
 
 - **Twelve levels that get harder.** From Van Gogh's moon to the whole Mona Lisa face with no peeking, including one painted upside down, a real art-class exercise.
-- **A score you can work on.** Shape and color are marked against the real painting. Stars at 50%, 65% and 80%. Yours and the real one then swap back and forth, and the professor names the one thing to fix.
+- **A score you can work on.** Shape and color are marked against the real painting. Stars at 50%, 65% and 80%. Yours and the real one then swap back and forth, and the professor names the one thing to fix, such as "Your colors are too blue. Add a little yellow."
+- **Mix your own colors.** Drop white, yellow, red, blue, brown and black into a pot until it looks right. It mixes like paint, so yellow and blue make green. Early levels hand you a few real colors from the painting. The last two hand you none.
 - **Tools that reward control.** Any thickness from a hairline to a broad brush, a dry brush that lets the paint below show through, and a finger to blend wet edges.
 - **Hard to fool.** In simulated play a bare sheet scores 0, one flat color at most 28, random scribbles about 12 on average, and most careful copies 75 to 95.
 - **Beat a friend.** The front page of *The Daily Daub* shows both versions side by side, with a link to the same level.
@@ -146,7 +147,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 `?stage=12` jumps to an unlocked stage; `?qa` unlocks everything.
 
 ## Tests
-- **Unit (Vitest):** `npm test` runs 84 tests, including the musical score (every note in key) and the notebook (sentence length and reading grade).
+- **Unit (Vitest):** `npm test` runs 88 tests, including the musical score (every note in key) and the notebook (sentence length and reading grade).
 - **Browser (Playwright):** `npm run test:e2e` builds the production bundle and runs 15 flows on desktop and phone: menu layout, real grime removal, routing, the cast page, scrub progress, a full stage win, the notebook, the parents page, and both parts of the `/v2` game.
 - **Autoplay regression:** `node scripts/autoplay-all.mjs 1-30` runs the built-in solver on every stage against a running dev server.
 

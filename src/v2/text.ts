@@ -17,7 +17,9 @@ export const TEXT = {
   memory: 'Memory game',
   levels: 'Levels',
   start: 'I am ready',
-  back: ['Paint it back', 'What did you see? Paint it from memory.'],
+  back: ['Paint it back', 'Tap a + to mix a new color.'],
+  mix: 'Tap paints to mix.',
+  unmix: 'Take back a drop',
   real: 'The real one',
   mine: 'Yours',
   compare: 'Tap to compare',
@@ -37,15 +39,22 @@ export const TEXT = {
 
 export interface PaintStats { seconds: number; strokes: number; colors: number }
 
-export interface Marks { percent: number; shape: number; color: number; covered: number }
+export interface Marks { percent: number; shape: number; color: number; covered: number; bias: [number, number, number] }
+/** The biggest thing wrong with the colors, and the paint that fixes it. */
+function tint([light, red, yellow]: Marks['bias']) {
+  const most = Math.max(Math.abs(light), Math.abs(red), Math.abs(yellow));
+  if (most < 5) return 'Now look hard at the colors.';
+  if (most === Math.abs(light)) return light > 0 ? 'Your colors are too pale. Mix them darker.' : 'Your colors are too dark. Add some white.';
+  if (most === Math.abs(red)) return red > 0 ? 'Your colors are too red.' : 'Your colors need a little red.';
+  return yellow > 0 ? 'Your colors are too yellow. Add a little blue.' : 'Your colors are too blue. Add a little yellow.';
+}
 /** What the professor says about a memory painting: always the one thing that would help most. */
 export function advice(m: Marks) {
   if (m.percent >= 80) return 'Wait. Which one is real?';
   if (m.covered < 0.85) return 'I see bare spots. Fill it all in.';
-  if (m.percent >= 65) return 'So close. I had to look twice.';
   if (m.shape < 0.45 && m.color < 0.6) return 'Paint the big shapes first. Small bits come last.';
-  if (m.shape < m.color) return 'Good colors. Now check where things go.';
-  return 'Good shapes. Now look hard at the colors.';
+  const close = m.percent >= 65 && 'So close!';
+  return m.shape < m.color ? `${close || 'Good colors.'} Now check where things go.` : `${close || 'Good shapes.'} ${tint(m.bias)}`;
 }
 export const memoryHeadline = (percent: number) => (percent >= 80 ? 'Which one is real?' : percent >= 65 ? 'Almost fooled us' : percent >= 50 ? 'Not bad at all' : 'Something looks off');
 export const looks = (seconds_: number, peeks: number) => `Look for ${seconds_} seconds. ${peeks === 0 ? 'No peeking!' : peeks === 1 ? 'You get 1 peek.' : `You get ${peeks} peeks.`}`;

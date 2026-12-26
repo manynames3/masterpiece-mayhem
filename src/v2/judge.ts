@@ -1,8 +1,9 @@
 /** Scores a memory painting against the real one. Pure numbers in, numbers out, so it can be tested without a screen. */
 export const GX = 50, GY = 59; // the painting is judged on a grid of cells 20 px wide: details smaller than a fingertip don't count
-export interface Grid { lab: Float32Array; inside: Uint8Array }
-export interface Score { total: number; shape: number; color: number }
 type Rgb = [number, number, number];
+export interface Grid { lab: Float32Array; inside: Uint8Array }
+/** `bias`: how the average color is off, as Lab: + lighter, + redder, + yellower */
+export interface Score { total: number; shape: number; color: number; bias: Rgb }
 
 const lin = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
@@ -76,10 +77,11 @@ export function judge(real: Grid, mine: Grid, covered: number): Score {
   // small marks on their own (eyes, lips, edges), whatever the shading around them does
   const marks = (g: Grid, fine: Float32Array) => { const wide = soften(g, 4); return fine.map((v, i) => v - wide[i]); };
   const shape = 0.3 * alike(ra, ma, inside, 1) + 0.35 * alike(rb, mb, inside, 1) + 0.35 * alike(marks(real, ra), marks(mine, ma), inside, 2);
+  const bias: Rgb = [0, 0, 0];
   let off = 0, n = 0;
-  for (let i = 0; i < inside.length; i++) if (inside[i]) { off += Math.hypot(rb[i * 3] - mb[i * 3], rb[i * 3 + 1] - mb[i * 3 + 1], rb[i * 3 + 2] - mb[i * 3 + 2]); n++; }
+  for (let i = 0; i < inside.length; i++) if (inside[i]) { off += Math.hypot(rb[i * 3] - mb[i * 3], rb[i * 3 + 1] - mb[i * 3 + 1], rb[i * 3 + 2] - mb[i * 3 + 2]); for (let c = 0; c < 3; c++) bias[c] += mb[i * 3 + c] - rb[i * 3 + c]; n++; }
   const color = Math.max(0, 1 - off / n / 45);
-  return { shape, color, total: shape * (0.55 + 0.45 * color) * (0.4 + 0.6 * Math.min(1, covered / 0.92)) };
+  return { shape, color, bias: bias.map((v) => v / n) as Rgb, total: shape * (0.55 + 0.45 * color) * (0.4 + 0.6 * Math.min(1, covered / 0.92)) };
 }
 
 /** Seven paints picked from the missing piece itself: the darkest, the lightest, and five that cover the rest. Each one is the color of a real pixel, never an average. */

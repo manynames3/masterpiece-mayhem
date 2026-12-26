@@ -118,26 +118,33 @@ test('v2 memory: scribbles fail, a real try opens the next level, and it is reme
   // the paint is locked during the first look
   await looking(page, true);
   await drag(page, [[0.6, 0.4], [0.8, 0.5]]);
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
   await looking(page, false);
   // a scribble
-  await press('Color 1 of 7'); await drag(page, [[0.5, 0.4], [0.85, 0.6]]); await press('Done');
+  await press('Pot 1: ready'); await drag(page, [[0.5, 0.4], [0.85, 0.6]]); await press('Done');
   await expect(page.locator('.note em')).toHaveAttribute('aria-label', '0 of 3 stars');
   await expect(page.getByRole('button', { name: 'Next level' })).toHaveCount(0);
   await press('Try again'); await press('I am ready'); await looking(page, true); await looking(page, false);
   // the ground, a peek, then the crescent
-  await press('Color 6 of 7'); for (let y = 0.24; y < 0.72; y += 0.042) await drag(page, [[0.39, y], [0.96, y]]);
+  // an empty pot doesn't paint; drops mix a color, one can be taken back
+  const add = async (drops: Record<string, number>) => { for (const [name, n] of Object.entries(drops)) for (let k = 0; k < n; k++) await press(`Add ${name}`); };
+  await press('Pot 5: empty'); await drag(page, [[0.6, 0.5], [0.8, 0.5]]); await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+  await add({ white: 4, yellow: 2, blue: 1, black: 1 }); await press('Take back a drop');
+  await expect(page.getByRole('button', { name: 'Pot 5: 4 white, 2 yellow, 1 blue' })).toHaveAttribute('aria-pressed', 'true');
+  for (let y = 0.24; y < 0.72; y += 0.042) await drag(page, [[0.39, y], [0.96, y]]);
   // the blender and the slider: blending changes the paint, Undo takes it back, a new color returns to the brush
   const look = () => page.locator('.sheet canvas').first().evaluate((c) => (c as HTMLCanvasElement).toDataURL());
-  await press('Color 1 of 7'); await page.getByRole('slider', { name: 'Brush size' }).fill('20'); await drag(page, [[0.6, 0.5], [0.8, 0.5]]);
+  await expect(page.getByRole('button', { name: 'Add white' })).toBeHidden(); // painting brings the brushes back
+  await press('Pot 1: ready'); await page.getByRole('slider', { name: 'Brush size' }).fill('20'); await drag(page, [[0.6, 0.5], [0.8, 0.5]]);
   const before = await look();
   await press('Blend'); await drag(page, [[0.7, 0.45], [0.7, 0.56]]); expect(await look()).not.toBe(before);
   await press('Undo'); expect(await look()).toBe(before);
   await press('Undo'); await page.getByRole('slider', { name: 'Brush size' }).fill('70');
   await press('Peek (3)'); await looking(page, true); await looking(page, false);
   await expect(page.getByRole('button', { name: 'Peek (2)' })).toBeVisible();
-  await press('Color 4 of 7'); await expect(page.getByRole('button', { name: 'Brush', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await press('Blend'); await press('Pot 6: empty'); await add({ yellow: 7, blue: 1 });
   await drag(page, [[0.76, 0.28], [0.62, 0.3], [0.53, 0.4], [0.51, 0.49], [0.56, 0.59], [0.66, 0.64], [0.77, 0.63], [0.84, 0.55]]);
+  await expect(page.getByRole('button', { name: 'Brush', exact: true })).toHaveAttribute('aria-pressed', 'true'); // a new color swaps the blender for the brush
   await press('Done');
   await expect(page.locator('.note b')).toHaveText(/^[5-9]\d% right$/);
   await expect(page.getByRole('button', { name: 'Next level' })).toBeVisible();

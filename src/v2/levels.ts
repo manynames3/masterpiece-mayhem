@@ -8,6 +8,8 @@ export interface Level {
   hole: Pt[];
   /** seconds to look before it goes, and how many 2-second peeks come after */
   look: number; peeks: number;
+  /** how many of the seven pots come ready filled; the player mixes the rest */
+  given: number;
 }
 
 /** A patch with a slightly broken edge, like flaked-off paint. */
@@ -15,19 +17,22 @@ const patch = (x: number, y: number, rx: number, ry: number): Pt[] => Array.from
 const girl: Pt[] = [[190, 170], [300, 130], [460, 190], [600, 280], [660, 420], [640, 600], [560, 760], [470, 850], [360, 850], [270, 760], [220, 620], [185, 460], [175, 300]];
 
 export const LEVELS: Level[] = [
-  { id: 'moon', look: 8, peeks: 3, hole: patch(675, 555, 270, 280) },
-  { id: 'fuji', look: 8, peeks: 3, hole: patch(530, 520, 260, 170) },
-  { id: 'pearl', look: 7, peeks: 3, hole: patch(500, 470, 180, 190) },
-  { id: 'parasol', look: 7, peeks: 3, hole: patch(500, 330, 330, 250) },
-  { id: 'lips', look: 6, peeks: 2, hole: patch(330, 420, 230, 150) },
-  { id: 'hands', look: 6, peeks: 2, hole: patch(500, 545, 330, 200) },
-  { id: 'eye', look: 6, peeks: 2, hole: patch(640, 530, 210, 170) },
-  { id: 'claw', look: 6, peeks: 2, hole: patch(400, 420, 300, 290) },
-  { id: 'smile', look: 6, peeks: 1, hole: patch(445, 790, 250, 210) },
-  { id: 'face', look: 8, peeks: 2, hole: girl },
-  { id: 'flip', look: 8, peeks: 1, hole: girl.map(([x, y]): Pt => [W - x, H - y]) },
-  { id: 'mona', look: 6, peeks: 0, hole: [[330, 210], [460, 180], [600, 200], [690, 300], [720, 460], [690, 640], [620, 800], [500, 900], [390, 880], [290, 770], [245, 610], [240, 420], [270, 280]] },
+  { id: 'moon', look: 8, peeks: 3, given: 4, hole: patch(675, 555, 270, 280) },
+  { id: 'fuji', look: 8, peeks: 3, given: 4, hole: patch(530, 520, 260, 170) },
+  { id: 'pearl', look: 7, peeks: 3, given: 3, hole: patch(500, 470, 180, 190) },
+  { id: 'parasol', look: 7, peeks: 3, given: 3, hole: patch(500, 330, 330, 250) },
+  { id: 'lips', look: 6, peeks: 2, given: 2, hole: patch(330, 420, 230, 150) },
+  { id: 'hands', look: 6, peeks: 2, given: 2, hole: patch(500, 545, 330, 200) },
+  { id: 'eye', look: 6, peeks: 2, given: 2, hole: patch(640, 530, 210, 170) },
+  { id: 'claw', look: 6, peeks: 2, given: 1, hole: patch(400, 420, 300, 290) },
+  { id: 'smile', look: 6, peeks: 1, given: 1, hole: patch(445, 790, 250, 210) },
+  { id: 'face', look: 8, peeks: 2, given: 1, hole: girl },
+  { id: 'flip', look: 8, peeks: 1, given: 0, hole: girl.map(([x, y]): Pt => [W - x, H - y]) },
+  { id: 'mona', look: 6, peeks: 0, given: 0, hole: [[330, 210], [460, 180], [600, 200], [690, 300], [720, 460], [690, 640], [620, 800], [500, 900], [390, 880], [290, 770], [245, 610], [240, 420], [270, 280]] },
 ];
+
+/** Which of the painting's seven colors come ready filled: spread from dark to light. */
+export const ready = (given: number) => Array.from({ length: given }, (_, i) => Math.round(((i + 0.5) * 7) / given - 0.5));
 
 /** What is under the lost paint. One flat color, so a bare sheet can't look like anything. */
 export const BARE: [string, string] = ['#e4d9c4', '#e4d9c4'];

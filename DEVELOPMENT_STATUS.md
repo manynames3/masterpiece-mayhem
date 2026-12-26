@@ -4,6 +4,8 @@
 - `/v2` now opens on a memory challenge; the silly-face round below is its easy side mode (`/v2?p=pearl`, `/v2?p=mona`). `/v2?l=5` opens level 5, for sharing.
 - `src/v2/levels.ts`: 12 levels (missing piece, seconds to look, peeks). Close-ups are cut by `scripts/make-v2-art.py`. A new level needs a line in `CUTS`, `LEVELS` and `LEVEL_WORDS`, and the strip width (`1200%` and `/ 11` in `.lv`) changes with the count.
 - `src/v2/judge.ts`: pure scoring. Shape is how well light, dark and color rise and fall in the same places, at three scales, forgiving a slip of about a fingertip. Color is the average Lab distance. Bare spots cost points. The seven paints are colors of real pixels in the missing piece, never averages.
+- Mixing (`src/v2/mix.ts`): six tubes, up to 12 drops a pot. Paints multiply rather than average, so yellow and blue make green. `given` in `levels.ts` is how many of the seven pots come ready filled (4 down to 0). With 8 drops nearly every color in the twelve levels can be matched (Lab distance under 9).
+- What a bad mix costs in simulation: a good 6-drop match about 2 points, a rough 3-drop one 2 to 26, everything too dark 5 to 19, random paints most of the score. Mixes are kept for another try until the page reloads.
 - Brushes (`Touch` in `src/v2/paint.ts`): solid, dry (gaps show the paint below) and blend (drags wet paint), at any size from 8 to 120. In simulation careful blending adds 1 to 7 points; smearing at random usually costs points.
 - Simulated scores: bare sheet 0; one flat color at most 28; random scribbles about 12 on average, with a lucky one at 46; quick hand copies mostly 42 to 62; a careful robot 73 to 95.
 - Stars at 50, 65 and 80. One star opens the next level, and so do three failed tries. Best scores stay in the browser (`mm-paint-it-back`).
@@ -20,7 +22,7 @@
 - The room is a real old-master gallery: silk damask wall, carved gilt frame and oak chevron floor, all baked by `scripts/make-v2-room.py`. On wide screens the label hangs beside the painting, next to two neighbours. It replaced a plain white wall that looked cheap.
 - The label is an engraved brass nameplate. When a player hangs their face, a handwritten note is taped over it, and it peels off with the face.
 - The painted face comes alive on the wall (`src/v2/alive.ts`): it blinks, then sneezes, giggles and burps when poked. It moves whatever the player drew by guessing where the eyes and mouth are. With reduced motion on, only the words, sounds and crew react.
-- Verified: 84 unit tests, 30/30 Playwright runs, layouts from 320×568 to 1920×1080 including phones held sideways, a full round played in WebKitGTK 2.52. Ready to play in 1.3–1.5 s on a simulated slow phone (4× slower CPU, 9 Mbps, 85 ms); about 1 MB in total.
+- Verified: 88 unit tests, 30/30 Playwright runs, layouts from 320×568 to 1920×1080 including phones held sideways, a full round played in WebKitGTK 2.52. Ready to play in 1.3–1.5 s on a simulated slow phone (4× slower CPU, 9 Mbps, 85 ms); about 1 MB in total.
 - Not verified: real phones (iOS Safari above all), the share sheet, how the sounds and read-aloud voice come across, real players, and review by an art teacher or conservator.
 
 ## Typography and buttons — 2026-11-14 (live, commit `df921c5`)

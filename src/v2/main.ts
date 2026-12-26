@@ -12,7 +12,8 @@ import { canSpeak, speak, stopSpeaking } from '../ui/speak';
 import { COLORS, H, SH, SW, W, box, drawBlank, drawStroke, outline, pixels, thicken, type Pt, type Stroke, type Touch } from './paint';
 import { wake, type Gag } from './alive';
 import { cellsInside, judge, mixPaints, toGrid } from './judge';
-import { BARE, LEVELS, STARS, starsFor } from './levels';
+import { BARE, LEVELS, STARS, ready, starsFor } from './levels';
+import { MAX_DROPS, TUBES, mix, recipe } from './mix';
 import { compose, frontPage, sideBySide } from './paper';
 import { PAINTINGS, type Painting } from './paintings';
 import { LEVEL_WORDS, PIP_VERDICT, TEXT, advice, looks, memoryHeadline, seconds, verdict } from './text';
@@ -157,6 +158,8 @@ const sweep = (pts: Pt[], n: number): Pt[] => Array.from({ length: n }, (_, i) =
 const TOUCHES: Touch[] = ['solid', 'dry', 'blend'];
 interface Job {
   area: Pt[]; skin: [string, string]; paints: [name: string, color: Stroke['color']][];
+  /** pots the player fills by mixing, after the ready paints: the drops in each. Changed in place, so a second try keeps them */
+  pots?: number[][];
   /** a few fixed sizes; without them the player gets a size slider, a dry brush and a blender */
   brushes?: [name: string, size: number][];
   /** start with this paint */
@@ -169,20 +172,36 @@ interface Job {
 function paintOn(job: Job) {
   return new Promise<{ strokes: Stroke[]; seconds: number; byPip: boolean }>((resolve) => {
     const g = paint.getContext('2d')!;
-    let strokes: Stroke[] = [], color = job.paints[job.first][1], width = job.brushes?.[0][1] ?? 60, touch: Touch = 'solid', began = 0, byPip = false, locked = false, peeks = job.peeks ?? 0;
+    let strokes: Stroke[] = [], color: Stroke['color'] | null = null, width = job.brushes?.[0][1] ?? 60, touch: Touch = 'solid', began = 0, byPip = false, locked = false, peeks = job.peeks ?? 0;
     const redraw = () => {
       g.clearRect(0, 0, W, H); drawBlank(g, job.area, job.skin); g.save();
       if (job.look) { outline(g, job.area); g.clip(); }
       strokes.forEach((s) => drawStroke(g, s)); sync();
     };
-    const sync = () => { done.disabled = undo.disabled = locked || !strokes.length; if (peek) { peek.disabled = locked || !peeks; peek.textContent = `Peek (${peeks})`; } };
+    const sync = () => { done.disabled = undo.disabled = locked || !strokes.length; if (peek) { peek.disabled = locked || !peeks; peek.textContent = `Peek (${peeks})`; }
+      const mine = pots[chosen - given]; tubes.forEach((b) => (b.disabled = locked || !mine || mine.length >= MAX_DROPS)); unmix.disabled = locked || !mine?.length;
+    };
     const pressed = (list: HTMLButtonElement[], on: number) => list.forEach((b, i) => b.setAttribute('aria-pressed', String(i === on)));
-    const swatches = job.paints.map(([name, c], i) => h('button', { type: 'button', class: 'dot', style: `--c:${COLORS[c as keyof typeof COLORS] ?? c}`, 'aria-label': name, 'aria-pressed': String(i === job.first), onclick: () => { color = c; pressed(swatches, i); if (touch === 'blend') hold(0); audio.play('squish', { vol: 0.5 }); } }));
+    const pots = job.pots ?? [], given = job.paints.length;
+    const swatches = [...job.paints.map(([name, c]) => h('button', { type: 'button', class: 'dot', style: `--c:${COLORS[c as keyof typeof COLORS] ?? c}`, 'aria-label': name })), ...pots.map(() => h('button', { type: 'button', class: 'dot' }))];
+    let chosen = job.first;
+    const choose = (i: number, mixing: boolean) => { chosen = i; pressed(swatches, i); if (touch === 'blend') hold(0); mixer.hidden = !mixing; tools.hidden = mixing; refill(); };
+    /** shows what is in the chosen pot, and picks up its color */
+    const refill = () => {
+      pots.forEach((drops, k) => { const b = swatches[given + k]; b.classList.toggle('empty', !drops.length); b.style.setProperty('--c', drops.length ? mix(drops) : 'transparent'); b.setAttribute('aria-label', `Pot ${given + k + 1}: ${recipe(drops) || 'empty'}`); });
+      const mine = pots[chosen - given]; color = mine ? (mine.length ? mix(mine) : null) : job.paints[chosen][1];
+      tubes.forEach((b, t) => { const n = mine?.filter((d) => d === t).length ?? 0; b.textContent = n ? String(n) : ''; }); sync();
+    };
+    swatches.forEach((b, i) => b.addEventListener('click', () => { const mine = pots[i - given]; choose(i, !!mine && (!mine.length || (i === chosen && !!mixer.hidden))); hint.textContent = mixer.hidden ? '' : TEXT.mix; audio.play('squish', { vol: 0.5 }); }));
+    const tubes = TUBES.map(([name, c], t) => h('button', { type: 'button', class: 'dot tube', style: `--c:${c}`, 'aria-label': `Add ${name}`, onclick: () => { pots[chosen - given].push(t); hint.textContent = ''; refill(); audio.play('pop', { vol: 0.5, pitch: 0.8 + pots[chosen - given].length * 0.05 }); } }));
+    const unmix = icon(TEXT.unmix, ICONS.undo, () => { pots[chosen - given].pop(); refill(); });
+    const mixer = h('div', { class: 'dots', hidden: true }, ...tubes, unmix);
     const hold = (i: number) => { touch = TOUCHES[i]; pressed(sizes, i); hint.textContent = TEXT.touch[touch]; };
     const slider = job.brushes ? null : h('input', { type: 'range', class: 'thick', min: 8, max: 120, value: width, 'aria-label': TEXT.size, oninput: () => resize() });
     /** the dots on the tools show the true size of the mark */
     const resize = () => { width = Number(slider!.value); bar.style.setProperty('--n', `${Math.max(1.5, Math.min(22, (width / W) * stage.clientWidth * 0.5))}px`); };
     const sizes = !job.brushes ? TOUCHES.map((t, i) => h('button', { type: 'button', class: `size ${t}`, title: TEXT.touch[t], 'aria-label': TEXT.touch[t], 'aria-pressed': String(!i), onclick: () => { hold(i); audio.play('tap'); } })) : job.brushes.map(([name, n], i) => h('button', { type: 'button', class: 'size', style: `--n:${Math.min(22, n / 2.6)}px`, 'aria-label': name, 'aria-pressed': String(!i), onclick: () => { width = n; pressed(sizes, i); audio.play('tap'); } }));
+    const tools = h('div', { class: 'row tools' }, ...(slider ? [...sizes, slider] : []));
     const undo = go('Undo', () => { strokes.pop(); g.restore(); redraw(); }, 'plain');
     const end = () => { stop(); g.restore(); audio.stopLoops(); resolve({ strokes, byPip, seconds: Math.max(1, Math.round((performance.now() - began) / 1000)) }); };
     const done = go('Done', end);
@@ -200,12 +219,13 @@ function paintOn(job: Job) {
     }, 'plain') : null;
     let drawing = false;
     const stop = follow({
-      down: (p) => { drawing = !locked; if (!drawing) return; began ||= performance.now(); hint.textContent = ''; strokes.push({ color, size: width, pts: [p], touch }); drawStroke(g, strokes[strokes.length - 1]); sync(); },
+      down: (p) => { drawing = !locked && !!color; if (!color && !locked) hint.textContent = TEXT.mix; if (!drawing || !color) return; if (!mixer.hidden) choose(chosen, false); began ||= performance.now(); hint.textContent = ''; strokes.push({ color, size: width, pts: [p], touch }); drawStroke(g, strokes[strokes.length - 1]); sync(); },
       move: (p) => { if (!drawing || locked) return; const s = strokes[strokes.length - 1], l = s.pts[s.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 5) return; s.pts.push(p); drawStroke(g, s, s.pts.length - 1); audio.setLoop('scrub', 0.18); },
       up: () => { drawing = false; audio.stopLoops(); },
     });
-    const row = h('div', { class: 'row' }, ...(slider ? [h('div', { class: 'row tools' }, ...sizes, slider)] : sizes), undo); if (peek) row.append(peek); if (pip) row.append(pip); row.append(done);
-    show(h('div', { class: 'dots' }, ...swatches), row);
+    const row = h('div', { class: 'row' }, ...(slider ? [tools] : sizes), undo); if (peek) row.append(peek); if (pip) row.append(pip); row.append(done);
+    show(h('div', { class: 'dots' }, ...swatches), mixer, row);
+    choose(job.first, !!pots.length && job.first >= given && !pots[job.first - given].length);
     if (slider) resize();
     redraw();
     if (job.look) void glance(job.look);
@@ -337,7 +357,7 @@ function levels() {
   document.body.append(box_); box_.showModal();
 }
 
-const tries = LEVELS.map(() => 0);
+const tries = LEVELS.map(() => 0), pots = LEVELS.map((l) => Array.from({ length: 7 - l.given }, (): number[] => []));
 async function memory(n: number) {
   const level = LEVELS[n], words = LEVEL_WORDS[level.id];
   const im = await closeUp(n);
@@ -350,7 +370,7 @@ async function memory(n: number) {
   const paints = mixPaints(pixels((g) => { g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, W, H); }), (i) => mask[i * 4 + 3] > 200);
   ['1', '0%', '0%'].forEach((v, i) => stage.style.setProperty(['--zoom', '--zx', '--zy'][i], v));
   paint.className = 'alive'; sheet.className = 'sheet bare away'; sheet.hidden = false; step('paint'); say(TEXT.back);
-  const { strokes } = await paintOn({ area: level.hole, skin: BARE, look: level.look, peeks: level.peeks, first: Math.min(4, paints.length - 1), paints: paints.map((c, i) => [`Color ${i + 1} of ${paints.length}`, c as Stroke['color']]) });
+  const { strokes } = await paintOn({ area: level.hole, skin: BARE, look: level.look, peeks: level.peeks, first: Math.floor(level.given / 2), paints: ready(level.given).map((k, i) => [`Pot ${i + 1}: ready`, paints[k] as Stroke['color']]), pots: pots[n] });
 
   // the marks
   const mine = compose(im, paint, true), wet = pixels((g) => strokes.forEach((s) => drawStroke(g, s)));
