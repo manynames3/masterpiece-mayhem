@@ -4,6 +4,8 @@ clean.jpg   the painting, resized
 dirty.jpg   the same picture under brown varnish, soot, dust and one coffee ring
 secret.jpg  our guess at what scans found: a green curtain behind the Girl, eyebrows on Mona Lisa
 
+Also cuts the close-ups for the memory levels (memory/*.jpg) and one strip of thumbnails for the level list.
+
 Run: python3 scripts/make-v2-art.py   (needs numpy and Pillow)
 """
 from pathlib import Path
@@ -85,3 +87,14 @@ for pts, lean in (([(434, 318), (412, 303), (388, 303), (364, 322)], -1), ([(466
         dr.line([(x * SS, y * SS), ((x + lean * ln * .6) * SS, (y - ln * up * .7) * SS), ((x + lean * ln) * SS, (y - ln * up * .8 + 1) * SS)], fill=int(rng.uniform(120, 215)), width=int(rng.integers(3, 6)))
 a = arr(brow.resize((W, H), Image.LANCZOS))[..., None]
 to_img(clean * (1 - a) + np.array([.17, .085, .035]) * a).save(OUT / 'mona/secret.jpg', quality=86, optimize=True)
+
+# --- memory levels: close-ups, in the order of LEVELS in src/v2/levels.ts (source, x, y, width in the original's pixels)
+CUTS = [('moon', 'starry-night', 1180, 0, 400), ('fuji', 'great-wave', 780, 520, 430), ('pearl', 'pearl-earring', 640, 690, 400), ('parasol', 'grande-jatte', 640, 110, 300),
+        ('lips', 'pearl-earring', 400, 690, 360), ('hands', 'creation-of-adam', 455, 170, 280), ('eye', 'pearl-earring', 400, 440, 340), ('claw', 'great-wave', 360, 110, 560),
+        ('smile', 'mona-lisa', 350, 240, 300), ('face', 'pearl-earring', 330, 440, 560), ('flip', 'pearl-earring', 330, 440, 560), ('mona', 'mona-lisa', 270, 130, 480)]
+strip = Image.new('RGB', (150 * len(CUTS), 178)); (OUT / 'memory').mkdir(exist_ok=True)
+for i, (name, src, x, y, w) in enumerate(CUTS):
+    im = Image.open(ROOT / f'public/art/{src}.jpg').convert('RGB').crop((x, y, x + w, y + round(w * H / W))).resize((W, H), Image.LANCZOS)
+    if name == 'flip': im = im.rotate(180)
+    im.save(OUT / f'memory/{name}.jpg', quality=80, optimize=True); strip.paste(im.resize((150, 178), Image.LANCZOS), (150 * i, 0))
+strip.save(OUT / 'memory/levels.webp', quality=78)

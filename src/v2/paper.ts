@@ -1,19 +1,34 @@
 import { H, W } from './paint';
-import { TEXT, seconds } from './text';
+import { TEXT } from './text';
 
 const PW = 1080, PH = 1350, HEAD = "'Sofia Sans Extra Condensed Variable', Impact, sans-serif", BODY = "'Hanken Grotesk Variable', system-ui, sans-serif";
 
 /** The painting with the player's sheet on top. */
-export function compose(painting: CanvasImageSource, sheet: HTMLCanvasElement) {
+export function compose(painting: CanvasImageSource, sheet: HTMLCanvasElement | null, flat = false) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!;
   g.drawImage(painting, 0, 0, W, H);
-  g.shadowColor = 'rgba(20,8,0,.5)'; g.shadowBlur = 8; g.shadowOffsetY = 4; g.shadowOffsetX = 2;
+  if (!sheet) return c;
+  if (!flat) { g.shadowColor = 'rgba(20,8,0,.5)'; g.shadowBlur = 8; g.shadowOffsetY = 4; g.shadowOffsetX = 2; }
   g.drawImage(sheet, 0, 0);
   return c;
 }
 
-export interface Story { headline: string; critic: string; seconds: number; site: string }
+/** Two pictures side by side, cut around the piece that matters. */
+export async function sideBySide(left: HTMLCanvasElement, right: HTMLCanvasElement, x: number, y: number, names: [string, string]) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  await document.fonts.load(`800 50px ${HEAD}`);
+  const g = c.getContext('2d')!, w = 640, h = (w * 640) / 494;
+  const sx = Math.max(0, Math.min(W - w, x - w / 2)), sy = Math.max(0, Math.min(H - h, y - h / 2));
+  [left, right].forEach((im, i) => {
+    g.drawImage(im, sx, sy, w, h, i * 506, 0, 494, 640);
+    g.font = `800 50px ${HEAD}`; const t = g.measureText(names[i]).width;
+    g.fillStyle = i ? '#d9211c' : '#161416'; g.fillRect(i * 506, 576, t + 36, 64); g.fillStyle = '#fff'; g.fillText(names[i], i * 506 + 18, 625);
+  });
+  return c;
+}
+
+export interface Story { headline: string; critic: string; sub: string; site: string }
 
 /** Draws the front page: big headline, big picture, because most people will see it as a small picture in a chat. */
 export async function frontPage(art: HTMLCanvasElement, photo: number, s: Story) {
@@ -46,7 +61,7 @@ export async function frontPage(art: HTMLCanvasElement, photo: number, s: Story)
     for (const word of t.split(' ')) { if (line && wide(`${line} ${word}`) > w) { g.fillText(line, x, yy); yy += step; line = word; } else line = line ? `${line} ${word}` : word; }
     g.fillText(line, x, yy);
   };
-  block(`${TEXT.paperSub} ${seconds(s.seconds)}`, 44, y + 58, 440, `800 58px ${HEAD}`, 52);
+  block(s.sub, 44, y + 58, 440, `800 58px ${HEAD}`, 52);
   block(`“${s.critic}” says a professor. ${TEXT.paperBody}`, 520, y + 50, 516, `400 34px ${BODY}`, 41);
 
   g.fillStyle = '#161416'; g.fillRect(0, PH - 104, PW, 104);

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CHOO, GAGS, SPRAY, features, pose, row, type Gag } from '../../src/v2/alive';
 import { H, W, box } from '../../src/v2/paint';
 import { PAINTINGS } from '../../src/v2/paintings';
-import { ALL_LINES, TEXT, WORDS, seconds, verdict } from '../../src/v2/text';
+import { GX, GY, judge, mixPaints, toGrid } from '../../src/v2/judge';
+import { LEVELS, starsFor } from '../../src/v2/levels';
+import { ALL_LINES, LEVEL_WORDS, TEXT, WORDS, advice, looks, memoryHeadline, seconds, verdict } from '../../src/v2/text';
 
 describe('v2: the review reacts to the painting', () => {
   const normal = { seconds: 40, strokes: 20, colors: 4 };
@@ -19,11 +21,12 @@ describe('v2: the review reacts to the painting', () => {
 });
 
 describe('v2: words', () => {
-  const all = [...[TEXT, WORDS.pearl, WORDS.mona].flatMap((w) => Object.values(w)).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v).filter((x): x is string => typeof x === 'string'))), ...ALL_LINES.flatMap((l) => [l.headline, l.critic])];
+  const reviews = [90, 70, 55, 20].flatMap((percent) => [0.2, 0.9].flatMap((shape) => [0.3, 0.95].flatMap((color) => [0.3, 1].map((covered) => advice({ percent, shape, color, covered })))));
+  const all = [...reviews, ...[0, 1, 3].map((p) => looks(8, p)), ...[TEXT, WORDS.pearl, WORDS.mona, ...Object.values(LEVEL_WORDS)].flatMap((w) => Object.values(w)).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v).filter((x): x is string => typeof x === 'string'))), ...ALL_LINES.flatMap((l) => [l.headline, l.critic])];
   it('keeps every sentence short', () => {
     for (const t of all) for (const s of t.split(/(?<=[.!?])\s+/)) expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(10);
   });
-  it('fits headlines on a front page', () => { for (const l of ALL_LINES) expect(l.headline.length, l.headline).toBeLessThanOrEqual(24); });
+  it('fits headlines on a front page', () => { for (const l of ALL_LINES) expect(l.headline.length, l.headline).toBeLessThanOrEqual(24); for (const p of [0, 50, 65, 80]) expect(memoryHeadline(p).length).toBeLessThanOrEqual(24); });
   it('never calls the silly face a restoration', () => {
     for (const l of ALL_LINES) expect(`${l.headline} ${l.critic}`).not.toMatch(/restor|conserv/i);
   });
@@ -54,5 +57,37 @@ describe('v2: the face comes alive', () => {
   it('shuts its eyes to sneeze, and ends every joke at rest', () => {
     expect(pose('sneeze', CHOO + 0.01).lid).toBeGreaterThan(0.9);
     for (const gag of Object.keys(GAGS) as Gag[]) for (const v of Object.values(pose(gag, GAGS[gag]))) expect(Math.abs(v)).toBeLessThan(0.02);
+  });
+});
+
+describe('v2 memory: the score is fair', () => {
+  const inside = new Uint8Array(GX * GY); for (let y = 10; y < 50; y++) for (let x = 8; x < 42; x++) inside[y * GX + x] = 1;
+  type Rgb = [number, number, number];
+  /** one pixel per cell */
+  const paint = (color: (x: number, y: number) => Rgb) => { const px = new Uint8ClampedArray(GX * GY * 4); for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) px.set([...color(x, y), 255], (y * GX + x) * 4); return px; };
+  const grid = (color: (x: number, y: number) => Rgb) => toGrid(paint(color), GX, GY, inside);
+  /** a face: two eyes and a mouth on skin */
+  const face = (dx = 0, skin: Rgb = [230, 190, 160]) => (x: number, y: number): Rgb => (Math.hypot(x - 17 - dx, y - 23) < 3 || Math.hypot(x - 32 - dx, y - 23) < 3 ? [40, 30, 30] : Math.abs(y - 39) < 2 && Math.abs(x - 25 - dx) < 7 ? [180, 60, 60] : skin);
+  const real = grid(face()), pct = (g: ReturnType<typeof grid>, covered = 1) => Math.round(judge(real, g, covered).total * 100);
+  it('gives full marks to a perfect copy and none to a bare or one-color sheet', () => {
+    expect(pct(grid(face()))).toBeGreaterThanOrEqual(99);
+    expect(pct(grid(() => [228, 217, 196]))).toBe(0); expect(pct(grid(() => [230, 190, 160]))).toBe(0);
+  });
+  it('drops step by step as things slip out of place', () => {
+    const slips = [0, 1, 3, 5].map((d) => pct(grid(face(d))));
+    expect(slips[1]).toBeGreaterThan(80); // a fingertip off is fine
+    for (let i = 1; i < slips.length; i++) expect(slips[i]).toBeLessThan(slips[i - 1]);
+  });
+  it('charges for wrong colors and bare spots', () => {
+    expect(pct(grid(face(0, [120, 160, 220])))).toBeLessThan(90); expect(pct(grid(face()), 0.4)).toBeLessThan(70);
+  });
+  it('mixes seven different paints, dark to light, from the piece itself', () => {
+    const paints = mixPaints(paint((x, y) => [x * 5, y * 4, 255 - x * 5]), (i) => inside[i] === 1);
+    expect(new Set(paints).size).toBe(7); for (const p of paints) expect(p).toMatch(/^#[0-9a-f]{6}$/);
+  });
+  it('gives stars at 50, 65 and 80', () => { expect([49, 50, 64, 65, 80].map(starsFor)).toEqual([0, 1, 1, 2, 3]); });
+  it('has twelve levels whose missing piece is on the canvas', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(Object.keys(LEVEL_WORDS));
+    for (const l of LEVELS) { const b = box(l.hole); expect(b.x0).toBeGreaterThan(0); expect(b.y0).toBeGreaterThan(0); expect(b.x1).toBeLessThan(W); expect(b.y1).toBeLessThan(H); expect(l.look).toBeGreaterThanOrEqual(5); }
   });
 });

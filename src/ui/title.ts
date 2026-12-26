@@ -72,7 +72,7 @@ export function createTitle(app: App): HTMLElement {
     h('div', { class: 'menu-meta' },
       h('span', { html: `<b>${stars}</b>/90 ${I.star}` }),
       h('button', { class: 'menu-notebook', 'data-testid': 'open-notebook', onclick: () => app.showNotebook(), html: `${ICONS.book} Notebook <b>${pagesUnlocked(app.save)}</b>/10` }),
-      h('a', { class: 'menu-notebook menu-new', 'data-testid': 'open-v2', href: './v2.html' }, 'New: Paint a face'),
+      h('a', { class: 'menu-notebook menu-new', 'data-testid': 'open-v2', href: './v2.html' }, 'New: Paint it back'),
     ),
   );
   // arrow keys walk the menu

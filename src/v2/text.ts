@@ -12,6 +12,21 @@ export const TEXT = {
   next: 'Next painting',
   again: 'Paint again',
   big: 'Play the big game',
+  home: ['Paint it back', 'A piece will vanish. Can you paint it from memory?'],
+  silly: 'Silly face',
+  memory: 'Memory game',
+  levels: 'Levels',
+  start: 'I am ready',
+  back: ['Paint it back', 'What did you see? Paint it from memory.'],
+  real: 'The real one',
+  mine: 'Yours',
+  compare: 'Tap to compare',
+  retry: 'Try again',
+  nextLevel: 'Next level',
+  skip: 'Skip it',
+  share: 'Show a friend',
+  won: 'You did all 12!',
+  memorySub: 'right, all from memory',
   lost: ['Oh no! No picture.', 'Check the internet. Then try again.'],
   paperSub: 'Painter needs just',
   paperBody: 'The real one is safe.',
@@ -19,6 +34,19 @@ export const TEXT = {
 } as const;
 
 export interface PaintStats { seconds: number; strokes: number; colors: number }
+
+export interface Marks { percent: number; shape: number; color: number; covered: number }
+/** What the professor says about a memory painting: always the one thing that would help most. */
+export function advice(m: Marks) {
+  if (m.percent >= 80) return 'Wait. Which one is real?';
+  if (m.covered < 0.85) return 'I see bare spots. Fill it all in.';
+  if (m.percent >= 65) return 'So close. I had to look twice.';
+  if (m.shape < 0.45 && m.color < 0.6) return 'Paint the big shapes first. Small bits come last.';
+  if (m.shape < m.color) return 'Good colors. Now check where things go.';
+  return 'Good shapes. Now look hard at the colors.';
+}
+export const memoryHeadline = (percent: number) => (percent >= 80 ? 'Which one is real?' : percent >= 65 ? 'Almost fooled us' : percent >= 50 ? 'Not bad at all' : 'Something looks off');
+export const looks = (seconds_: number, peeks: number) => `Look for ${seconds_} seconds. ${peeks === 0 ? 'No peeking!' : peeks === 1 ? 'You get 1 peek.' : `You get ${peeks} peeks.`}`;
 
 /** What each painting says for itself. */
 export const WORDS = {
@@ -38,6 +66,22 @@ export const WORDS = {
     newTitle: 'Mona Sneeza',
     lines: [{ headline: 'Mona who?', critic: 'Where did the smile go?' }],
   },
+} as const;
+
+/** The memory levels: what went missing, and one true thing to know about it. */
+export const LEVEL_WORDS = {
+  moon: { title: 'The moon', fact: 'Van Gogh painted this night in the daytime.' },
+  fuji: { title: 'The tiny mountain', fact: 'It is Mount Fuji. It only looks small next to the wave.' },
+  pearl: { title: 'The pearl', fact: 'It is just a few dabs of paint. There is no hook.' },
+  parasol: { title: 'The red umbrella', fact: 'Look close. It has lots of tiny dots of color.' },
+  lips: { title: 'The lips', fact: 'Little white spots make them look wet.' },
+  hands: { title: 'The two hands', fact: 'The fingers never touch. That is the best part.' },
+  eye: { title: 'The eye', fact: 'The white spot makes it look alive.' },
+  claw: { title: 'The big wave', fact: 'It is a print. Wood blocks were used like stamps.' },
+  smile: { title: 'The smile', fact: 'It has no hard lines. It is all soft shadow.' },
+  face: { title: 'The whole face', fact: 'Nobody knows who she was.' },
+  flip: { title: 'Upside down', fact: 'Artists flip pictures to see the shapes better.' },
+  mona: { title: 'Mona Lisa', fact: 'Da Vinci worked on her for years.' },
 } as const;
 
 interface Line { headline: string; critic: string }

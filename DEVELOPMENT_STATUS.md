@@ -1,9 +1,17 @@
 # Development status — 2026-12-24
 
-## One-minute v2, release candidate — 2026-12-26 (branch `v2-botched`, not deployed)
-- `v2.html` + `src/v2/`: two paintings (*Girl with a Pearl Earring*, *Mona Lisa*), start to finish. Rub the dirt off, shine a lamp to find a secret, paint a new face, read about it in The Daily Daub, peel the sheet off, go to the next painting, then on to the big game. `/v2?p=mona` starts with Mona Lisa.
+## Paint It Back, the memory game — 2026-12-26 (branch `v2-botched`, not deployed)
+- `/v2` now opens on a memory challenge; the silly-face round below is its easy side mode (`/v2?p=pearl`, `/v2?p=mona`). `/v2?l=5` opens level 5, for sharing.
+- `src/v2/levels.ts`: 12 levels (missing piece, seconds to look, peeks). Close-ups are cut by `scripts/make-v2-art.py`. A new level needs a line in `CUTS`, `LEVELS` and `LEVEL_WORDS`, and the strip width (`1200%` and `/ 11` in `.lv`) changes with the count.
+- `src/v2/judge.ts`: pure scoring. Shape is how well light, dark and color rise and fall in the same places, at three scales, forgiving a slip of about a fingertip. Color is the average Lab distance. Bare spots cost points. The seven paints are mixed from the missing piece.
+- Simulated scores: bare sheet 0; one flat color at most 28; random scribbles about 11 on average, with a lucky one at 50 on level 8; quick hand copies 43 to 68; a careful robot 75 to 95.
+- Stars at 50, 65 and 80. One star opens the next level, and so do three failed tries. Best scores stay in the browser (`mm-paint-it-back`).
+- Not verified: whether real players find the levels fair. Tune `look`, `peeks` and `STARS` after watching a few people play.
+
+## Silly face, the one-minute round — 2026-12-26 (branch `v2-botched`, not deployed)
+- `v2.html` + `src/v2/`: two paintings (*Girl with a Pearl Earring*, *Mona Lisa*), start to finish. Rub the dirt off, shine a lamp to find a secret, paint a new face, read about it in The Daily Daub, peel the sheet off, go to the next painting, then on to the memory game.
 - Everything that differs between paintings is in `src/v2/paintings.ts` and `WORDS` in `src/v2/text.ts`. A new painting needs an entry in each plus three layers from `scripts/make-v2-art.py`.
-- The big game at `/` gains one link ("New: Paint a face"), and its stars/notebook row now shows on short phones too (stars stay hidden on the narrowest and sideways ones).
+- The big game at `/` gains one link ("New: Paint it back"), and its stars/notebook row now shows on short phones too (stars stay hidden on the narrowest and sideways ones).
 - "Read to me" reads every label and speech bubble with the device voice. If a picture fails to load, the game says so and offers "Try again".
 - The silly face goes on a clear sheet, never on the painting, and nothing calls it a restoration. The peel teaches that real repairs should be removable. `tests/unit/v2.test.ts` guards that wording.
 - Every step has a no-drawing button ("Clean it for me", "Show me", "Let Pip paint it").
@@ -11,7 +19,7 @@
 - The room is a real old-master gallery: silk damask wall, carved gilt frame and oak chevron floor, all baked by `scripts/make-v2-room.py`. On wide screens the label hangs beside the painting, next to two neighbours. It replaced a plain white wall that looked cheap.
 - The label is an engraved brass nameplate. When a player hangs their face, a handwritten note is taped over it, and it peels off with the face.
 - The painted face comes alive on the wall (`src/v2/alive.ts`): it blinks, then sneezes, giggles and burps when poked. It moves whatever the player drew by guessing where the eyes and mouth are. With reduced motion on, only the words, sounds and crew react.
-- Verified: 78 unit tests, 28/28 Playwright runs, layouts from 320×568 to 1920×1080 including phones held sideways, a full round played in WebKitGTK 2.52. Ready to play in 1.3–1.5 s on a simulated slow phone (4× slower CPU, 9 Mbps, 85 ms); about 1 MB in total.
+- Verified: 84 unit tests, 30/30 Playwright runs, layouts from 320×568 to 1920×1080 including phones held sideways, a full round played in WebKitGTK 2.52. Ready to play in 1.3–1.5 s on a simulated slow phone (4× slower CPU, 9 Mbps, 85 ms); about 1 MB in total.
 - Not verified: real phones (iOS Safari above all), the share sheet, how the sounds and read-aloud voice come across, real players, and review by an art teacher or conservator.
 
 ## Typography and buttons — 2026-11-14 (live, commit `df921c5`)

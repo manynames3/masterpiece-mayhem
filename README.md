@@ -6,7 +6,7 @@
 
 No download, no sign-up, no ads. Works with a mouse or a thumb, on desktop or phone.
 
-**Only have a minute?** [Paint Her a New Face](https://masterpiece-mayhem.pages.dev/v2): clean a famous painting, find its secret, then give her a silly new face that sneezes.
+**Want a quicker challenge?** [Paint It Back](https://masterpiece-mayhem.pages.dev/v2): look at a famous painting for a few seconds. A piece vanishes. Paint it back from memory and see how close you got.
 
 **At a glance:** 10 public-domain masterpieces · 30 stages across 14 game mechanics · an original score arranged for every gallery · a fact notebook written at a 2nd-grade reading level · no accounts, ads or tracking · 131 KB of gzipped JavaScript, no game engine.
 
@@ -28,15 +28,26 @@ Masterpiece Mayhem drops you *into* ten famous paintings. Brushstrokes become hi
 - **Stay for the variety.** Varnish peels, crack-road logistics, Seurat colour-mixing puzzles, a lasso roundup, a bridge-building physics puzzle and a three-phase slime-king boss fight.
 - **Mistakes are fun, not fatal.** Over-scrub and the **Botch Meter** curses the painting with goofy, temporary distortions.
 
-## The one-minute game: Paint Her a New Face
+## The memory game: Paint It Back
+
+![Three moments from level 1: Van Gogh's moon during the countdown, the moon being painted back from memory, and the score with one star](screenshots/v2-memory.jpg)
+
+A separate game at `/v2`. A few seconds to look, then a piece of the painting is gone, and you paint it back with colors mixed from the painting itself. Filling only the missing piece is what real restorers call inpainting.
+
+- **Twelve levels that get harder.** From Van Gogh's moon to the whole Mona Lisa face with no peeking, including one painted upside down, a real art-class exercise.
+- **A score you can work on.** Shape and color are marked against the real painting. Stars at 50%, 65% and 80%. Yours and the real one then swap back and forth, and the professor names the one thing to fix.
+- **Hard to fool.** In simulated play a bare sheet scores 0, one flat color at most 28, random scribbles about 11 on average, and a careful copy over 80.
+- **Beat a friend.** The front page of *The Daily Daub* shows both versions side by side, with a link to the same level.
+
+### Also inside: Silly face
 
 ![Two finished rounds: Girl with a Pearl Earring and Mona Lisa, each with a silly face painted on a clear sheet, mid-sneeze](screenshots/v2-faces.jpg)
 
-A short, separate game at `/v2`, with two paintings. Rub the dirt off, shine a lamp to find what scans of the real painting revealed, paint a new face, and see it on the front page of *The Daily Daub*.
+The easy one, for little ones. Rub the dirt off, shine a lamp to find what scans of the real painting revealed, then paint a silly face that sneezes.
 
 - **The joke is the lesson.** The silly face goes on a clear sheet, never on the painting, and it always peels off. Real repairs should be removable too.
 - **Guesses are called guesses.** The green curtain and the eyebrows are labelled "our best guess", because that's what they are.
-- **No drawing or reading needed.** Every step has a do-it-for-me button, and "Read to me" says each label out loud.
+- **No drawing or reading needed.** In Silly face, every step has a do-it-for-me button, and "Read to me" says each label out loud.
 
 ## For kids, parents and teachers
 
@@ -134,15 +145,15 @@ npm run preview      # serve dist/ on http://localhost:4173
 `?stage=12` jumps to an unlocked stage; `?qa` unlocks everything.
 
 ## Tests
-- **Unit (Vitest):** `npm test` runs 78 tests, including the musical score (every note in key) and the notebook (sentence length and reading grade).
-- **Browser (Playwright):** `npm run test:e2e` builds the production bundle and runs 14 flows on desktop and phone: menu layout, real grime removal, routing, the cast page, scrub progress, a full stage win, the notebook, the parents page, and the one-minute game from first wipe to peel.
+- **Unit (Vitest):** `npm test` runs 84 tests, including the musical score (every note in key) and the notebook (sentence length and reading grade).
+- **Browser (Playwright):** `npm run test:e2e` builds the production bundle and runs 15 flows on desktop and phone: menu layout, real grime removal, routing, the cast page, scrub progress, a full stage win, the notebook, the parents page, and both parts of the `/v2` game.
 - **Autoplay regression:** `node scripts/autoplay-all.mjs 1-30` runs the built-in solver on every stage against a running dev server.
 
 ## Status: the honest version
 Playable today and live. What is verified and what isn't is in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). In short:
 - All 30 stages load and are interactive; the automated solver finishes 27. Stages 25, 29 and 30 haven't been confirmed winnable by the solver.
 - No full human playtest on real phones yet, including the share clip and read-aloud, which depend on device features.
-- The one-minute game has been played through in Chromium and in WebKitGTK (a relative of Safari), not on a real iPhone, and no children, art teachers or conservators have tried it yet.
+- The `/v2` game has been played through in Chromium and in WebKitGTK (a relative of Safari), not on a real iPhone, and no children, art teachers or conservators have tried it yet. Its scoring was tuned on simulated paintings, so real players may find levels easier or harder than intended.
 - The 30 notebook facts were written from well-documented sources and are pending review by a teacher.
 
 ## Credits & a friendly warning
