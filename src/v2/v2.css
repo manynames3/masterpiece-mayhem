@@ -33,8 +33,19 @@ button, a.plain { font: 700 17px/1 var(--sans); color: inherit; cursor: pointer;
 .hint:empty { display: none; }
 @keyframes nudge { to { transform: translateY(-7px); } }
 
-.card { position: relative; z-index: 1; width: clamp(290px, var(--w), 340px); background: linear-gradient(#fffaf0, #f1e6d0); padding: 13px 17px 14px; display: grid; gap: 1px; border-radius: 2px; box-shadow: inset 0 1px 0 #fff, 0 2px 2px rgba(20, 0, 0, .5), 0 7px 14px rgba(20, 0, 0, .45); font-size: 16px; line-height: 1.38; }
-.card b { font-size: 18px; }
+/* the museum's own label is engraved brass... */
+.card { position: relative; z-index: 1; width: min(100%, 326px); min-height: 96px; padding: 15px 32px 17px; display: grid; align-content: center; justify-items: center; text-align: center; text-wrap: balance; border: 1px solid transparent; border-image: url('/art/v2/plate.webp') 64 fill / 32px; filter: drop-shadow(0 2px 1px rgba(20, 0, 0, .6)) drop-shadow(0 7px 9px rgba(20, 0, 0, .5));
+  font: 600 15.5px/1.3 'Fraunces Variable', Georgia, serif; color: #321a05; text-shadow: 0 1px 0 rgba(255, 244, 205, .75); }
+.card b { font-weight: 750; font-size: 20px; line-height: 1.2; }
+.card small { font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+/* ...yours is a scrap of paper taped over it */
+.note { position: relative; display: grid; justify-items: center; width: calc(100% + 34px); margin: -3px 0 -5px; padding: 15px 8px 11px; rotate: -2.2deg; font: 17px/1.12 'Gochi Hand', cursive; color: #26437c; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(40, 16, 0, .6)); animation: slap .3s .75s cubic-bezier(.3, 1.5, .6, 1) backwards; }
+.note::before { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(transparent 0 20px, #b9d3e4 20px 21px) 0 9px, #fffdf3; clip-path: polygon(0 3%, 100% 0, 99.4% 34%, 100% 70%, 99.2% 95%, 94% 99%, 89% 95%, 83% 100%, 76% 96%, 70% 99%, 62% 95%, 55% 99%, 47% 96%, 40% 100%, 33% 95%, 26% 99%, 18% 96%, 11% 100%, 5% 96%, .6% 98%, .9% 60%, 0 30%); }
+.note::after { content: ''; position: absolute; top: -9px; left: 50%; width: 74px; height: 20px; margin-left: -37px; rotate: 3deg; background: rgba(150, 214, 222, .88); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.note b { font: inherit; font-size: 24px; }
+.note em { font-style: normal; font-size: 21px; color: #c8252b; }
+.note.off { animation: peel .95s cubic-bezier(.5, 0, .8, .5) forwards; }
+@keyframes slap { from { transform: scale(1.5) rotate(9deg); opacity: 0; } }
 .floor { width: min(100%, 430px); align-self: end; height: 100%; max-height: 236px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-height: 0; }
 .crew { width: 100%; flex: 0 1 222px; min-height: 0; display: block; margin-top: -40px; pointer-events: none; } /* 40px of headroom for jumping hats */
 .bubble { position: relative; flex: none; margin: 0 0 6px; width: max-content; max-width: 300px; background: var(--ivory); box-shadow: 0 5px 14px rgba(0, 0, 0, .45); padding: 11px 17px; border-radius: 18px; font-weight: 700; font-size: 17px; line-height: 1.25; text-align: center; animation: pop .25s cubic-bezier(.3, 1.6, .5, 1); z-index: 2; }
@@ -79,13 +90,13 @@ button:disabled { opacity: .55; cursor: default; }
 .paper .row { margin-top: 16px; }
 .paper .go { background: #d9211c; color: #fff; box-shadow: 0 4px 0 #8f0f0c; }
 
-@media (max-height: 700px) { .room { --floor: 206px; --w: min(77vw, calc((100dvh - 318px) / 1.41)); gap: 9px; padding-top: 8px; } [data-step=hang] { --w: min(77vw, calc((100dvh - 350px) / 1.41)); } [data-step=paint] { --w: min(88vw, calc((100dvh - 268px) / 1.33)); padding-top: 0; } .card { padding: 9px 14px 10px; font-size: 15px; } }
+@media (max-height: 700px) { .room { --floor: 206px; --w: min(77vw, calc((100dvh - 318px) / 1.41)); gap: 9px; padding-top: 8px; } [data-step=hang] { --w: min(77vw, calc((100dvh - 350px) / 1.41)); } [data-step=paint] { --w: min(88vw, calc((100dvh - 268px) / 1.33)); padding-top: 0; } .card { min-height: 84px; padding: 10px 32px 12px; font-size: 14.5px; } }
 /* wide rooms: the label hangs beside the painting, and there are neighbours */
 @media (min-width: 900px) {
   .room { --w: min(26vw, calc((100dvh - 264px) / 1.41), 560px); grid-template-rows: auto minmax(96px, 1fr) auto; }
   [data-step=hang] { --w: min(26vw, calc((100dvh - 300px) / 1.41), 560px); }
   [data-step=paint] { --w: min(44vw, calc((100dvh - 190px) / 1.33), 640px); grid-template-rows: auto auto; }
-  .card { position: absolute; width: 252px; left: calc(50% + var(--w) * .615 + 26px); top: calc((100dvh - var(--floor)) * .42); }
+  .card { position: absolute; width: 268px; left: calc(50% + var(--w) * .615 + 26px); top: calc((100dvh - var(--floor)) * .42); }
   .side { display: block; position: absolute; z-index: -1; top: 9vh; filter: brightness(.72) saturate(.9); box-shadow: 0 22px 30px rgba(0, 0, 0, .8); --gilt: 32px; }
   .side.l { right: calc(50% + var(--w) * .615 + max(9vw, 60px)); height: 40vh; aspect-ratio: .73; background: url('/art/thumbs/arnolfini.jpg') 50% / cover padding-box; }
   .side.r { left: calc(50% + var(--w) * .615 + max(23vw, 306px)); height: 36vh; aspect-ratio: 1.2; background: url('/art/thumbs/night-watch.jpg') 50% / cover padding-box; }

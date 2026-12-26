@@ -3,6 +3,7 @@
 wall.webp   red silk damask, a seamless tile
 frame.webp  carved gilt frame with a clear middle, used as a CSS border-image
 floor.webp  oak chevron floor seen in perspective
+plate.webp  engraved brass nameplate, a CSS border-image like the frame
 
 Run: python3 scripts/make-v2-room.py   (needs numpy and Pillow)
 """
@@ -151,5 +152,30 @@ def floor():
     to_img(c).save(OUT / 'floor.webp', quality=76, method=6)
 
 
-wall(); frame(); floor()
-for n in ('wall', 'frame', 'floor'): print(n, (OUT / f'{n}.webp').stat().st_size // 1024, 'KB')
+# ------------------------------------------------------------------ nameplate
+def plate():
+    w, h, SS, R = 560, 240, 3, 22
+    y, x = np.mgrid[0:h * SS, 0:w * SS] / SS + .17
+    ex, ey = np.minimum(x, w - x), np.minimum(y, h - y)
+    d = np.minimum(np.minimum(ex, ey), np.hypot(ex, ey) - R)  # distance in from the edge, with a bite out of each corner
+    H = 5 * np.clip(d / 6, 0, 1) ** .6
+    for c, r, deep in ((13, 1.7, 2.2), (18.5, .9, 1.2)): H -= deep * np.clip(1 - np.abs(d - c) / r, 0, 1)  # two cut lines
+    sx, sy = ex - 41, ey - 41; sr = np.hypot(sx, sy); head = sr < 9
+    H = np.where(head, 5.5 + 3.4 * np.sqrt(np.clip(1 - (sr / 9.4) ** 2, 0, 1)), H - 2.6 * np.exp(-((sr - 10.2) / 1.1) ** 2))
+    turn = np.where((x < w / 2) == (y < h / 2), .5, -.95)  # nobody lines up four screws
+    H -= 3 * (head & (np.abs(sx * np.sin(turn) - sy * np.cos(turn)) < 1.4))
+    H = arr(to_img(H / 10).filter(ImageFilter.GaussianBlur(1.6))) * 10
+    gy, gx = np.gradient(H * SS); nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1); L = np.array([-.36, -.70, .62])
+    dif = -gx * nz * L[0] - gy * nz * L[1] + nz * L[2]
+    size = (w * SS, h * SS)
+    brush = arr(to_img(rng.random((h * SS // 2, 9))).resize(size, Image.BICUBIC)) - .5
+    cloud = arr(to_img(rng.random((6, 11))).resize(size, Image.BICUBIC)) - .5
+    sheen = np.exp(-((x + y * .9 - w * .46) / 120) ** 2)
+    t = .70 + .62 * (dif - L[2]) + .085 * brush + .10 * cloud + .10 * sheen - .20 * np.exp(-np.clip(d, 0, None) / 9) - .14 * np.exp(-np.clip(sr - 9, 0, None) / 5) * ~head
+    c = ramp(t, [(0, (38, 20, 6)), (.3, (112, 71, 24)), (.52, (183, 133, 55)), (.7, (222, 180, 96)), (.86, (247, 219, 148)), (1, (255, 247, 218))])
+    a = np.clip(d * SS + .5, 0, 1)[..., None]
+    Image.fromarray((np.clip(np.concatenate([c, a], -1), 0, 1) * 255).astype('uint8'), 'RGBA').resize((w, h), Image.LANCZOS).save(OUT / 'plate.webp', quality=86, method=6)
+
+
+wall(); frame(); floor(); plate()
+for n in ('wall', 'frame', 'floor', 'plate'): print(n, (OUT / f'{n}.webp').stat().st_size // 1024, 'KB')

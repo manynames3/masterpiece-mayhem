@@ -1,5 +1,7 @@
+import '@fontsource-variable/fraunces/wght.css';
+import '@fontsource-variable/fraunces/wght-italic.css';
+import '@fontsource/gochi-hand';
 import '@fontsource-variable/hanken-grotesk/wght.css';
-import '@fontsource-variable/hanken-grotesk/wght-italic.css';
 import '@fontsource-variable/sofia-sans-extra-condensed/wght.css';
 import './v2.css';
 import { drawHero, type HeroId, type WorkerState } from '../art/crew';
@@ -175,7 +177,7 @@ async function play() {
   mood = {};
   clear(card);
   const c = TEXT.clean;
-  card.append(h('b', null, c.who), h('span', null, h('i', null, c.title), ` ${c.year}`), h('span', null, c.made));
+  card.append(h('small', null, c.who), h('b', null, h('i', null, c.title)), h('span', null, c.made));
   const dirty = await art.dirty;
   top.getContext('2d')!.drawImage(dirty, 0, 0, W, H);
   const clean = await art.clean;
@@ -200,14 +202,14 @@ async function repaint(clean: HTMLImageElement) {
   const page = frontPage(compose(clean, paint), { ...v, seconds: s, site: SITE });
 
   clear(bar); clear(card); step('hang'); audio.play('whoosh');
-  card.append(h('b', null, byPip ? 'Pip' : 'You'), h('span', null, h('i', null, 'Girl with a New Face,'), ` ${new Date().getFullYear()}`), h('span', null, `${byPip ? 'Sponge' : 'Finger'} on plastic, ${seconds(s)}`));
+  card.append(h('div', { class: 'note' }, h('b', null, TEXT.note.title), h('em', null, byPip ? TEXT.note.pip : TEXT.note.me), h('span', null, `${byPip ? 'Sponge' : 'Finger'} on plastic, ${seconds(s)}`)));
   await wait(750);
   audio.play('thud'); haptic(30); mood = { pip: 'scared', bristle: 'scared', mo: 'scared' };
   await wait(900);
   bubble.textContent = v.critic; bubble.hidden = false; audio.play('boing', { vol: 0.6 });
   const news = () => go('Read the news', async () => openPaper(await page, v.headline));
   show(news(), go('Peel it off', async () => {
-    clear(bar); bubble.hidden = true; audio.play('peel'); sheet.classList.add('off');
+    clear(bar); bubble.hidden = true; audio.play('peel'); sheet.classList.add('off'); card.firstElementChild?.classList.add('off');
     await wait(950);
     sheet.hidden = true; mood = { pip: 'cheer', bristle: 'cheer', mo: 'cheer' }; step('safe'); say(TEXT.safe); audio.play('success');
     show(go('Paint again', () => void repaint(clean)), Object.assign(news(), { className: 'plain' }));

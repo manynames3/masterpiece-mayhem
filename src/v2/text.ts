@@ -1,6 +1,6 @@
 /** Every word the player reads. Rules: 2nd-grade English, one idea at a time, tease the paint and never the player. */
 export const TEXT = {
-  clean: { who: 'Johannes Vermeer', title: 'Girl with a Pearl Earring,', year: 'about 1665', made: 'Oil paint and a lot of dirt' },
+  clean: { who: 'Johannes Vermeer', title: 'Girl with a Pearl Earring', made: 'About 1665. Oil paint and a lot of dirt.' },
   cleanHint: 'Rub the dirt off',
   cleanDone: ['So clean!', 'Real restorers sometimes clean with spit. Really.'],
   cleanNext: 'Eww. What next?',
@@ -9,6 +9,7 @@ export const TEXT = {
   lookNext: 'Now let me paint',
   paint: ['Paint her a new face', 'It goes on a clear sheet, so she is safe.'],
   safe: ['Phew. It comes off!', 'Real repairs should come off too. That keeps the art safe.'],
+  note: { title: 'Girl with a New Face', me: 'by ME!', pip: 'by Pip (a sponge)' },
   paperSub: 'Painter needs just',
   paperBody: 'The real one is safe.',
   paperCall: 'Can you do better?',

@@ -4,7 +4,7 @@
 
 All ten works are centuries old, and their artists died more than 70 years ago. The bundled files are downscaled copies (max 1600px) of the Wikimedia Commons files below. On **2026-10-25** each file page was checked through the Commons API (`prop=imageinfo&iiprop=extmetadata`), and every one reported `LicenseShortName: Public domain`, `Copyrighted: False`.
 
-The layers in `public/art/v2/` are made from the same *Girl with a Pearl Earring* file by `scripts/make-v2-art.py`; the dirt, curtain and painted face are original to this project. So are the wall, frame and floor, made by `scripts/make-v2-room.py`.
+The layers in `public/art/v2/` are made from the same *Girl with a Pearl Earring* file by `scripts/make-v2-art.py`; the dirt, curtain and painted face are original to this project. So are the wall, frame, floor and nameplate, made by `scripts/make-v2-room.py`.
 
 | # | Work | Artist, date | Holding institution | Commons source |
 |---|---|---|---|---|
@@ -30,6 +30,7 @@ The Tiny Restorers, the Grimelings, grime textures, tools, props, particles, ico
 ## Fonts
 - **Fraunces** (variable) — SIL Open Font License 1.1, via `@fontsource-variable/fraunces`.
 - **Nunito** (variable) — SIL Open Font License 1.1, via `@fontsource-variable/nunito`.
+- **Hanken Grotesk** and **Sofia Sans Extra Condensed** (variable), **Gochi Hand** — SIL Open Font License 1.1, via Fontsource (v2 page only).
 
 ## Disclaimer
 Masterpiece Mayhem is a fantasy. Nothing in it is real-world conservation advice: never scrub, wash, peel, polish or spray a real painting. Leave that to trained conservators.
