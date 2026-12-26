@@ -32,11 +32,12 @@ Masterpiece Mayhem drops you *into* ten famous paintings. Brushstrokes become hi
 
 ![Three moments from level 1: Van Gogh's moon during the countdown, the moon being painted back from memory, and the score with one star](screenshots/v2-memory.jpg)
 
-A separate game at `/v2`. A few seconds to look, then a piece of the painting is gone, and you paint it back with colors mixed from the painting itself. Filling only the missing piece is what real restorers call inpainting.
+A separate game at `/v2`. A few seconds to look, then a piece of the painting is gone, and you paint it back with seven colors picked from the missing piece itself. Filling only the missing piece is what real restorers call inpainting.
 
 - **Twelve levels that get harder.** From Van Gogh's moon to the whole Mona Lisa face with no peeking, including one painted upside down, a real art-class exercise.
 - **A score you can work on.** Shape and color are marked against the real painting. Stars at 50%, 65% and 80%. Yours and the real one then swap back and forth, and the professor names the one thing to fix.
-- **Hard to fool.** In simulated play a bare sheet scores 0, one flat color at most 28, random scribbles about 11 on average, and a careful copy over 80.
+- **Tools that reward control.** Any thickness from a hairline to a broad brush, a dry brush that lets the paint below show through, and a finger to blend wet edges.
+- **Hard to fool.** In simulated play a bare sheet scores 0, one flat color at most 28, random scribbles about 12 on average, and most careful copies 75 to 95.
 - **Beat a friend.** The front page of *The Daily Daub* shows both versions side by side, with a link to the same level.
 
 ### Also inside: Silly face

@@ -82,7 +82,7 @@ export function judge(real: Grid, mine: Grid, covered: number): Score {
   return { shape, color, total: shape * (0.55 + 0.45 * color) * (0.4 + 0.6 * Math.min(1, covered / 0.92)) };
 }
 
-/** Seven paints taken from the missing piece itself: the darkest, the lightest, and five that cover the rest. */
+/** Seven paints picked from the missing piece itself: the darkest, the lightest, and five that cover the rest. Each one is the color of a real pixel, never an average. */
 export function mixPaints(px: Uint8ClampedArray, inside: (i: number) => boolean): string[] {
   const all: { rgb: Rgb; lab: Rgb }[] = [];
   for (let i = 0; i < px.length / 4; i += 3) if (inside(i)) { const rgb: Rgb = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]; all.push({ rgb, lab: toLab(rgb) }); }
@@ -100,6 +100,7 @@ export function mixPaints(px: Uint8ClampedArray, inside: (i: number) => boolean)
     for (const p of all) groups[mid.reduce((b, m, i) => (gap(m, p.lab) < gap(mid[b], p.lab) ? i : b), 0)].push(p);
     mid = mid.map((m, i) => (groups[i].length ? toLab(mean(groups[i])) : m));
   }
-  const paints = [...ends, ...groups.filter((g) => g.length).map(mean)].sort((a, b) => toLab(a)[0] - toLab(b)[0]);
+  const closest = (m: Rgb) => { const l = toLab(m); return all.reduce((a, b) => (gap(b.lab, l) < gap(a.lab, l) ? b : a)).rgb; };
+  const paints = [...ends, ...groups.filter((g) => g.length).map(mean)].map(closest).sort((a, b) => toLab(a)[0] - toLab(b)[0]);
   return paints.map((c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
 }

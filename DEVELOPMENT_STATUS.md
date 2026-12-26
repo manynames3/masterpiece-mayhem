@@ -3,8 +3,9 @@
 ## Paint It Back, the memory game — 2026-12-26 (branch `v2-botched`, not deployed)
 - `/v2` now opens on a memory challenge; the silly-face round below is its easy side mode (`/v2?p=pearl`, `/v2?p=mona`). `/v2?l=5` opens level 5, for sharing.
 - `src/v2/levels.ts`: 12 levels (missing piece, seconds to look, peeks). Close-ups are cut by `scripts/make-v2-art.py`. A new level needs a line in `CUTS`, `LEVELS` and `LEVEL_WORDS`, and the strip width (`1200%` and `/ 11` in `.lv`) changes with the count.
-- `src/v2/judge.ts`: pure scoring. Shape is how well light, dark and color rise and fall in the same places, at three scales, forgiving a slip of about a fingertip. Color is the average Lab distance. Bare spots cost points. The seven paints are mixed from the missing piece.
-- Simulated scores: bare sheet 0; one flat color at most 28; random scribbles about 11 on average, with a lucky one at 50 on level 8; quick hand copies 43 to 68; a careful robot 75 to 95.
+- `src/v2/judge.ts`: pure scoring. Shape is how well light, dark and color rise and fall in the same places, at three scales, forgiving a slip of about a fingertip. Color is the average Lab distance. Bare spots cost points. The seven paints are colors of real pixels in the missing piece, never averages.
+- Brushes (`Touch` in `src/v2/paint.ts`): solid, dry (gaps show the paint below) and blend (drags wet paint), at any size from 8 to 120. In simulation careful blending adds 1 to 7 points; smearing at random usually costs points.
+- Simulated scores: bare sheet 0; one flat color at most 28; random scribbles about 12 on average, with a lucky one at 46; quick hand copies mostly 42 to 62; a careful robot 73 to 95.
 - Stars at 50, 65 and 80. One star opens the next level, and so do three failed tries. Best scores stay in the browser (`mm-paint-it-back`).
 - Not verified: whether real players find the levels fair. Tune `look`, `peeks` and `STARS` after watching a few people play.
 

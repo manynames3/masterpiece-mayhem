@@ -81,8 +81,10 @@ describe('v2 memory: the score is fair', () => {
   it('charges for wrong colors and bare spots', () => {
     expect(pct(grid(face(0, [120, 160, 220])))).toBeLessThan(90); expect(pct(grid(face()), 0.4)).toBeLessThan(70);
   });
-  it('mixes seven different paints, dark to light, from the piece itself', () => {
-    const paints = mixPaints(paint((x, y) => [x * 5, y * 4, 255 - x * 5]), (i) => inside[i] === 1);
+  it('picks seven different paints that are all real colors in the missing piece', () => {
+    const px = paint((x, y) => [x * 5, y * 4, 255 - x * 5]), paints = mixPaints(px, (i) => inside[i] === 1);
+    const there = new Set(Array.from(inside).flatMap((on, i) => (on ? [`#${[0, 1, 2].map((k) => px[i * 4 + k].toString(16).padStart(2, '0')).join('')}`] : [])));
+    for (const p of paints) expect(there).toContain(p);
     expect(new Set(paints).size).toBe(7); for (const p of paints) expect(p).toMatch(/^#[0-9a-f]{6}$/);
   });
   it('gives stars at 50, 65 and 80', () => { expect([49, 50, 64, 65, 80].map(starsFor)).toEqual([0, 1, 1, 2, 3]); });

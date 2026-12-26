@@ -9,7 +9,7 @@ import { audio, haptic } from '../core/audio';
 import { clear, h } from '../ui/dom';
 import { ICONS } from '../ui/icons';
 import { canSpeak, speak, stopSpeaking } from '../ui/speak';
-import { COLORS, H, SH, SW, W, box, drawBlank, drawStroke, outline, pixels, thicken, type Pt, type Stroke } from './paint';
+import { COLORS, H, SH, SW, W, box, drawBlank, drawStroke, outline, pixels, thicken, type Pt, type Stroke, type Touch } from './paint';
 import { wake, type Gag } from './alive';
 import { cellsInside, judge, mixPaints, toGrid } from './judge';
 import { BARE, LEVELS, STARS, starsFor } from './levels';
@@ -154,9 +154,12 @@ function rub(o: { over: HTMLImageElement; radius: number; need: number; lamp?: b
 const sweep = (pts: Pt[], n: number): Pt[] => Array.from({ length: n }, (_, i) => { const u = (i / (n - 1)) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(u)), f = u - k; return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f]; });
 
 // ---------------------------------------------------------------- painting
+const TOUCHES: Touch[] = ['solid', 'dry', 'blend'];
 interface Job {
-  area: Pt[]; skin: [string, string]; paints: [name: string, color: Stroke['color']][]; brushes: [name: string, size: number][];
-  /** start with this paint and the first brush */
+  area: Pt[]; skin: [string, string]; paints: [name: string, color: Stroke['color']][];
+  /** a few fixed sizes; without them the player gets a size slider, a dry brush and a blender */
+  brushes?: [name: string, size: number][];
+  /** start with this paint */
   first: number;
   /** let Pip do it */
   pip?: Stroke[];
@@ -166,7 +169,7 @@ interface Job {
 function paintOn(job: Job) {
   return new Promise<{ strokes: Stroke[]; seconds: number; byPip: boolean }>((resolve) => {
     const g = paint.getContext('2d')!;
-    let strokes: Stroke[] = [], color = job.paints[job.first][1], width = job.brushes[0][1], began = 0, byPip = false, locked = false, peeks = job.peeks ?? 0;
+    let strokes: Stroke[] = [], color = job.paints[job.first][1], width = job.brushes?.[0][1] ?? 60, touch: Touch = 'solid', began = 0, byPip = false, locked = false, peeks = job.peeks ?? 0;
     const redraw = () => {
       g.clearRect(0, 0, W, H); drawBlank(g, job.area, job.skin); g.save();
       if (job.look) { outline(g, job.area); g.clip(); }
@@ -174,8 +177,12 @@ function paintOn(job: Job) {
     };
     const sync = () => { done.disabled = undo.disabled = locked || !strokes.length; if (peek) { peek.disabled = locked || !peeks; peek.textContent = `Peek (${peeks})`; } };
     const pressed = (list: HTMLButtonElement[], on: number) => list.forEach((b, i) => b.setAttribute('aria-pressed', String(i === on)));
-    const swatches = job.paints.map(([name, c], i) => h('button', { type: 'button', class: 'dot', style: `--c:${COLORS[c as keyof typeof COLORS] ?? c}`, 'aria-label': name, 'aria-pressed': String(i === job.first), onclick: () => { color = c; pressed(swatches, i); audio.play('squish', { vol: 0.5 }); } }));
-    const sizes = job.brushes.map(([name, n], i) => h('button', { type: 'button', class: 'size', style: `--n:${Math.min(22, n / 2.6)}px`, 'aria-label': name, 'aria-pressed': String(!i), onclick: () => { width = n; pressed(sizes, i); audio.play('tap'); } }));
+    const swatches = job.paints.map(([name, c], i) => h('button', { type: 'button', class: 'dot', style: `--c:${COLORS[c as keyof typeof COLORS] ?? c}`, 'aria-label': name, 'aria-pressed': String(i === job.first), onclick: () => { color = c; pressed(swatches, i); if (touch === 'blend') hold(0); audio.play('squish', { vol: 0.5 }); } }));
+    const hold = (i: number) => { touch = TOUCHES[i]; pressed(sizes, i); hint.textContent = TEXT.touch[touch]; };
+    const slider = job.brushes ? null : h('input', { type: 'range', class: 'thick', min: 8, max: 120, value: width, 'aria-label': TEXT.size, oninput: () => resize() });
+    /** the dots on the tools show the true size of the mark */
+    const resize = () => { width = Number(slider!.value); bar.style.setProperty('--n', `${Math.max(1.5, Math.min(22, (width / W) * stage.clientWidth * 0.5))}px`); };
+    const sizes = !job.brushes ? TOUCHES.map((t, i) => h('button', { type: 'button', class: `size ${t}`, title: TEXT.touch[t], 'aria-label': TEXT.touch[t], 'aria-pressed': String(!i), onclick: () => { hold(i); audio.play('tap'); } })) : job.brushes.map(([name, n], i) => h('button', { type: 'button', class: 'size', style: `--n:${Math.min(22, n / 2.6)}px`, 'aria-label': name, 'aria-pressed': String(!i), onclick: () => { width = n; pressed(sizes, i); audio.play('tap'); } }));
     const undo = go('Undo', () => { strokes.pop(); g.restore(); redraw(); }, 'plain');
     const end = () => { stop(); g.restore(); audio.stopLoops(); resolve({ strokes, byPip, seconds: Math.max(1, Math.round((performance.now() - began) / 1000)) }); };
     const done = go('Done', end);
@@ -193,12 +200,13 @@ function paintOn(job: Job) {
     }, 'plain') : null;
     let drawing = false;
     const stop = follow({
-      down: (p) => { drawing = !locked; if (!drawing) return; began ||= performance.now(); strokes.push({ color, size: width, pts: [p] }); drawStroke(g, strokes[strokes.length - 1]); sync(); },
+      down: (p) => { drawing = !locked; if (!drawing) return; began ||= performance.now(); hint.textContent = ''; strokes.push({ color, size: width, pts: [p], touch }); drawStroke(g, strokes[strokes.length - 1]); sync(); },
       move: (p) => { if (!drawing || locked) return; const s = strokes[strokes.length - 1], l = s.pts[s.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 5) return; s.pts.push(p); drawStroke(g, s, s.pts.length - 1); audio.setLoop('scrub', 0.18); },
       up: () => { drawing = false; audio.stopLoops(); },
     });
-    const row = h('div', { class: 'row' }, ...sizes, undo); if (peek) row.append(peek); if (pip) row.append(pip); row.append(done);
+    const row = h('div', { class: 'row' }, ...(slider ? [h('div', { class: 'row tools' }, ...sizes, slider)] : sizes), undo); if (peek) row.append(peek); if (pip) row.append(pip); row.append(done);
     show(h('div', { class: 'dots' }, ...swatches), row);
+    if (slider) resize();
     redraw();
     if (job.look) void glance(job.look);
   });
@@ -339,10 +347,10 @@ async function memory(n: number) {
   await new Promise<void>((r) => show(go(TEXT.start, r), go(TEXT.levels, levels, 'plain')));
 
   const mask = pixels((g) => drawBlank(g, level.hole, ['#fff', '#fff'])), real = pixels((g) => g.drawImage(im, 0, 0, W, H)), inside = cellsInside(mask, SW, SH);
-  const paints = mixPaints(real, (i) => mask[i * 4 + 3] > 200);
+  const paints = mixPaints(pixels((g) => { g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, W, H); }), (i) => mask[i * 4 + 3] > 200);
   ['1', '0%', '0%'].forEach((v, i) => stage.style.setProperty(['--zoom', '--zx', '--zy'][i], v));
   paint.className = 'alive'; sheet.className = 'sheet bare away'; sheet.hidden = false; step('paint'); say(TEXT.back);
-  const { strokes } = await paintOn({ area: level.hole, skin: BARE, look: level.look, peeks: level.peeks, first: Math.min(4, paints.length - 1), paints: paints.map((c, i) => [`Color ${i + 1} of ${paints.length}`, c as Stroke['color']]), brushes: [['Big brush', 70], ['Middle brush', 34], ['Small brush', 13]] });
+  const { strokes } = await paintOn({ area: level.hole, skin: BARE, look: level.look, peeks: level.peeks, first: Math.min(4, paints.length - 1), paints: paints.map((c, i) => [`Color ${i + 1} of ${paints.length}`, c as Stroke['color']]) });
 
   // the marks
   const mine = compose(im, paint, true), wet = pixels((g) => strokes.forEach((s) => drawStroke(g, s)));

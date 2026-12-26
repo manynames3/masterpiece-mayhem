@@ -21,6 +21,8 @@ export const TEXT = {
   real: 'The real one',
   mine: 'Yours',
   compare: 'Tap to compare',
+  touch: { solid: 'Brush', dry: 'Dry brush', blend: 'Blend' },
+  size: 'Brush size',
   retry: 'Try again',
   nextLevel: 'Next level',
   skip: 'Skip it',
