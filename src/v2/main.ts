@@ -9,6 +9,7 @@ import { audio, haptic } from '../core/audio';
 import { clear, h } from '../ui/dom';
 import { ICONS } from '../ui/icons';
 import { COLORS, H, PIP_FACE, W, drawBlank, drawStroke, thicken, type ColorId, type Pt, type Stroke } from './paint';
+import { wake, type Gag } from './alive';
 import { compose, frontPage } from './paper';
 import { PIP_VERDICT, TEXT, seconds, verdict } from './text';
 
@@ -27,6 +28,7 @@ const sheet = h('div', { class: 'sheet', hidden: true }, paint, ...['a', 'b', 'c
 const tool = h('i', { class: 'tool swab' });
 const stage = h('div', { class: 'stage' }, under, top, sheet, tool);
 const hint = h('p', { class: 'hint' });
+const yell = h('p', { class: 'yell', 'aria-hidden': 'true' });
 const card = h('div', { class: 'card', 'aria-live': 'polite' });
 const bubble = h('p', { class: 'bubble', hidden: true });
 const crew = h('canvas', { class: 'crew', 'aria-hidden': 'true' });
@@ -35,7 +37,7 @@ const mute = h('button', { class: 'mute', type: 'button', 'aria-label': 'Mute so
   const off = mute.getAttribute('aria-pressed') !== 'true';
   mute.setAttribute('aria-pressed', String(off)); audio.setSound(!off);
 } });
-const room = h('main', { class: 'room' }, h('i', { class: 'side l' }), h('i', { class: 'side r' }), mute, h('div', { class: 'frame' }, stage, hint), card, h('div', { class: 'floor' }, bubble, crew), bar);
+const room = h('main', { class: 'room' }, h('i', { class: 'side l' }), h('i', { class: 'side r' }), mute, h('div', { class: 'frame' }, stage, yell, hint), card, h('div', { class: 'floor' }, bubble, crew), bar);
 document.getElementById('v2')!.append(room);
 audio.setMusic(false); // a quiet gallery: the rubbing is the soundtrack
 addEventListener('pointerdown', () => audio.unlock());
@@ -48,8 +50,10 @@ const step = (name: string) => { room.dataset.step = name; };
 // ---------------------------------------------------------------- the crew
 const CREW: { id: HeroId; x: number; s: number }[] = [{ id: 'pip', x: 0.2, s: 1 }, { id: 'bristle', x: 0.5, s: 1 }, { id: 'mo', x: 0.8, s: 0.86 }];
 let mood: Record<string, WorkerState> = {};
+let skip = false;
 function drawCrew(ms: number) {
   requestAnimationFrame(drawCrew);
+  if ((skip = !skip)) return; // every other frame: they are the slowest thing to draw on old phones
   const w = crew.clientWidth, ht = crew.clientHeight;
   if (!w || !ht) return;
   const k = Math.min(2, devicePixelRatio);
@@ -195,7 +199,7 @@ async function play() {
 
 async function repaint(clean: HTMLImageElement) {
   under.src = clean.src; top.style.opacity = '0'; bubble.hidden = true; mood = {};
-  sheet.className = 'sheet'; sheet.hidden = false; step('paint'); say(TEXT.paint);
+  sheet.className = 'sheet'; paint.className = ''; sheet.hidden = false; step('paint'); say(TEXT.paint);
   const { strokes, seconds: s, byPip } = await paintFace();
   thicken(paint.getContext('2d')!);
   const v = byPip ? PIP_VERDICT : verdict({ seconds: s, strokes: strokes.length, colors: new Set(strokes.map((x) => x.color)).size });
@@ -208,13 +212,33 @@ async function repaint(clean: HTMLImageElement) {
   await wait(900);
   bubble.textContent = v.critic; bubble.hidden = false; audio.play('boing', { vol: 0.6 });
   const news = () => go('Read the news', async () => openPaper(await page, v.headline));
+  // surprise: she is alive
+  const speak = (kind: Gag) => {
+    yell.textContent = TEXT.yell[kind]; yell.classList.remove('on'); void yell.offsetWidth; yell.classList.add('on');
+    bubble.textContent = TEXT.gasp[kind]; bubble.hidden = false; haptic(kind === 'sneeze' ? 60 : 20);
+    mood = kind === 'giggle' ? { pip: 'cheer', bristle: 'scared', mo: 'cheer' } : { pip: 'scared', bristle: 'scared', mo: kind === 'burp' ? 'cheer' : 'scared' };
+  };
+  const face = calm ? null : wake(paint, strokes, (kind, part) => {
+    if (kind === 'sneeze' && part === 'start') { audio.play('inhale'); mood = {}; return; }
+    audio.play(kind === 'sneeze' ? 'choo' : kind); speak(kind);
+    if (part === 'choo') { room.classList.remove('jolt'); void room.offsetWidth; room.classList.add('jolt'); }
+  });
+  const order: Gag[] = ['sneeze', 'giggle', 'burp']; let next = 0;
+  const poke = () => { hint.textContent = ''; const kind = order[next % 3]; if (face ? face.poke(kind) : (audio.play(kind === 'sneeze' ? 'choo' : kind), speak(kind), true)) next++; };
+  const still = follow({ down: poke, move: () => {} });
+  const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poke(); } };
+  stage.tabIndex = 0; stage.setAttribute('role', 'button'); stage.setAttribute('aria-label', TEXT.poke); stage.addEventListener('keydown', key);
+  const sleep = () => { face?.stop(); still(); hint.textContent = ''; stage.removeAttribute('tabindex'); stage.removeAttribute('role'); stage.removeAttribute('aria-label'); stage.removeEventListener('keydown', key); };
+
   show(news(), go('Peel it off', async () => {
-    clear(bar); bubble.hidden = true; audio.play('peel'); sheet.classList.add('off'); card.firstElementChild?.classList.add('off');
+    sleep(); clear(bar); bubble.hidden = true; audio.play('peel'); sheet.classList.add('off'); card.firstElementChild?.classList.add('off');
     await wait(950);
     sheet.hidden = true; mood = { pip: 'cheer', bristle: 'cheer', mo: 'cheer' }; step('safe'); say(TEXT.safe); audio.play('success');
     show(go('Paint again', () => void repaint(clean)), Object.assign(news(), { className: 'plain' }));
   }, 'plain'));
   await wait(1600);
-  if (room.dataset.step === 'hang') mood = { ...mood, mo: 'cheer' }; // Mo loves it
+  while (document.querySelector('dialog')) await wait(400); // let them finish the news
+  if (room.dataset.step !== 'hang' || next) return;
+  poke(); hint.textContent = TEXT.poke; // the first one is free
 }
 void play();

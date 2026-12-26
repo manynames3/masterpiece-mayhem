@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHOO, GAGS, SPRAY, features, pose, row, type Gag } from '../../src/v2/alive';
 import { H, PIP_FACE, W } from '../../src/v2/paint';
 import { ALL_LINES, TEXT, seconds, verdict } from '../../src/v2/text';
 
@@ -29,4 +30,25 @@ describe('v2: words', () => {
 
 it('v2: Pip paints on the canvas, not off it', () => {
   for (const s of PIP_FACE) for (const [x, y] of s.pts) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(W); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(H); }
+});
+
+describe('v2: the face comes alive', () => {
+  const dot = (y: number) => ({ color: 'black' as const, size: 20, pts: [[450, y]] as [number, number][] });
+  it('finds eyes above the mouth, even in odd drawings', () => {
+    for (const strokes of [PIP_FACE, [], [dot(400)], [dot(700)], [dot(535), dot(545)], [dot(20), dot(1100)]]) {
+      const f = features(strokes); expect(f.mouth - f.eyes).toBeGreaterThanOrEqual(150); expect(f.eyes).toBeGreaterThan(300); expect(f.mouth).toBeLessThan(720);
+    }
+  });
+  it('never folds the paint over or shrinks the face', () => {
+    const f = features([dot(535), dot(545)]);
+    for (const gag of Object.keys(GAGS) as Gag[]) for (let t = 0; t < GAGS[gag]; t += 0.02) {
+      const p = pose(gag, t); expect(p.big).toBeGreaterThanOrEqual(0);
+      for (let y = 0; y < H; y += 8) expect(row(y + 8, f, p)).toBeGreaterThan(row(y, f, p));
+    }
+  });
+  it('never sneezes red', () => { for (const c of SPRAY) expect(parseInt(c.slice(1, 3), 16) - parseInt(c.slice(3, 5), 16), c).toBeLessThan(80); });
+  it('shuts its eyes to sneeze, and ends every joke at rest', () => {
+    expect(pose('sneeze', CHOO + 0.01).lid).toBeGreaterThan(0.9);
+    for (const gag of Object.keys(GAGS) as Gag[]) for (const v of Object.values(pose(gag, GAGS[gag]))) expect(Math.abs(v)).toBeLessThan(0.02);
+  });
 });

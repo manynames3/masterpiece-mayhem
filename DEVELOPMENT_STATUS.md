@@ -7,6 +7,7 @@
 - Art layers are baked by `scripts/make-v2-art.py`. The curtain is our guess at what the Mauritshuis scans describe, and the game says so.
 - The room is a real old-master gallery: silk damask wall, carved gilt frame and oak chevron floor, all baked by `scripts/make-v2-room.py`. On wide screens the label hangs beside the painting, next to two neighbours. It replaced a plain white wall that looked cheap.
 - The label is an engraved brass nameplate. When a player hangs their face, a handwritten note is taped over it, and it peels off with the face.
+- The painted face comes alive on the wall (`src/v2/alive.ts`): it blinks, then sneezes, giggles and burps when poked. It moves whatever the player drew by guessing where the eyes and mouth are. With reduced motion on, only the words, sounds and crew react.
 - Not verified: real phones, real players, and review by an art teacher or conservator. No daily painting yet.
 
 ## Typography and buttons — 2026-11-14 (live, commit `df921c5`)

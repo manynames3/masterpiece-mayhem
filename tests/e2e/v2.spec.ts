@@ -42,6 +42,10 @@ test('v2: rub, reveal, paint, laugh, peel', async ({ page }) => {
   await done.click();
   await expect(page.locator('.card')).toContainText('Finger on plastic');
 
+  // she sneezes by herself, then giggles when poked
+  await expect(page.locator('.yell')).toHaveText('ACHOO!', { timeout: 10_000 });
+  await expect(async () => { await page.locator('.stage').click(); await expect(page.locator('.yell')).toHaveText('Hee hee!', { timeout: 300 }); }).toPass({ timeout: 10_000 });
+
   // the newspaper is a real picture
   await page.getByRole('button', { name: 'Read the news' }).click();
   await expect.poll(() => page.locator('.paper img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1080);

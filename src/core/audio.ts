@@ -16,7 +16,7 @@ import { TIMPANI, compileSong, scaleStep, tuneTo, type Layer, type SceneId, type
 export type Sfx =
   | 'tap' | 'pop' | 'squish' | 'chime' | 'success' | 'fanfare' | 'whoosh' | 'suck' | 'splash'
   | 'tear' | 'click' | 'error' | 'sparkle' | 'thud' | 'zap' | 'coin' | 'peel' | 'boing' | 'giggle'
-  | 'rotate' | 'creak' | 'snap' | 'star';
+  | 'rotate' | 'creak' | 'snap' | 'star' | 'burp' | 'inhale' | 'choo';
 
 export type LoopId = 'scrub' | 'vacuum' | 'spray' | 'flow' | 'peel';
 export type Ambience = 'warm' | 'cool' | 'night' | 'fresco';
@@ -514,6 +514,19 @@ export class AudioEngine {
         break;
       case 'giggle':
         this.voice(t, 520 * p * rand(0.85, 1.2), 3 + Math.floor(rand(0, 3)), pan, 0.9 * v);
+        break;
+      case 'burp': // a slow, flappy buzz that sinks and ends in a bubble
+        for (let i = 0; i < 17; i++) this.tone((118 - i * 2.4) * p * rand(0.94, 1.06), 'sawtooth', t + i * 0.034, 0.05, 0.2 * v * Math.sin(((i + 2) / 20) * Math.PI), 74 * p, pan);
+        this.grain('bubbles2', t + 0.5, 0.2, { rate: 0.7 * p, vol: 0.5 * v, pan });
+        break;
+      case 'inhale': // ah... ah...
+        this.tone(330 * p, 'triangle', t, 0.24, 0.16 * v, 430 * p, pan); this.tone(400 * p, 'triangle', t + 0.38, 0.32, 0.2 * v, 640 * p, pan);
+        this.noise(t, 0.26, 0.05 * v, 900, 2, 'bandpass', 1900, pan); this.noise(t + 0.38, 0.34, 0.08 * v, 1000, 2, 'bandpass', 2900, pan);
+        break;
+      case 'choo':
+        this.noise(t, 0.36, 0.5 * v, 4200, 0.7, 'bandpass', 700, pan);
+        this.tone(700 * p, 'triangle', t, 0.3, 0.3 * v, 190 * p, pan);
+        this.grain('bubbles1', t + 0.05, 0.25, { rate: 1.3 * p, vol: 0.5 * v, pan });
         break;
       case 'rotate':
         if (!S(pick(['woodClick', 'claves'] as const), { rate: rand(1.3, 1.6) * p, vol: 0.35 * v })) this.tone(600 * p, 'triangle', t, 0.05, 0.12 * v, 800 * p, pan);
