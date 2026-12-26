@@ -6,6 +6,8 @@
 
 No download, no sign-up, no ads. Works with a mouse or a thumb, on desktop or phone.
 
+**Only have a minute?** [Paint Her a New Face](https://masterpiece-mayhem.pages.dev/v2): clean a famous painting, find its secret, then give her a silly new face that sneezes.
+
 **At a glance:** 10 public-domain masterpieces · 30 stages across 14 game mechanics · an original score arranged for every gallery · a fact notebook written at a 2nd-grade reading level · no accounts, ads or tracking · 131 KB of gzipped JavaScript, no game engine.
 
 **Reviewing the project?** Start with [the decisions that mattered](#how-it-was-built-the-decisions-that-mattered), then [what's next](#whats-next-in-priority-order) and [what isn't verified yet](#status-the-honest-version).
@@ -26,6 +28,16 @@ Masterpiece Mayhem drops you *into* ten famous paintings. Brushstrokes become hi
 - **Stay for the variety.** Varnish peels, crack-road logistics, Seurat colour-mixing puzzles, a lasso roundup, a bridge-building physics puzzle and a three-phase slime-king boss fight.
 - **Mistakes are fun, not fatal.** Over-scrub and the **Botch Meter** curses the painting with goofy, temporary distortions.
 
+## The one-minute game: Paint Her a New Face
+
+![Two finished rounds: Girl with a Pearl Earring and Mona Lisa, each with a silly face painted on a clear sheet, mid-sneeze](screenshots/v2-faces.jpg)
+
+A short, separate game at `/v2`, with two paintings. Rub the dirt off, shine a lamp to find what scans of the real painting revealed, paint a new face, and see it on the front page of *The Daily Daub*.
+
+- **The joke is the lesson.** The silly face goes on a clear sheet, never on the painting, and it always peels off. Real repairs should be removable too.
+- **Guesses are called guesses.** The green curtain and the eyebrows are labelled "our best guess", because that's what they are.
+- **No drawing or reading needed.** Every step has a do-it-for-me button, and "Read to me" says each label out loud.
+
 ## For kids, parents and teachers
 
 The learning lives inside the play, not in quizzes.
@@ -36,7 +48,7 @@ The learning lives inside the play, not in quizzes.
 - **Look closer.** Numbered spots zoom into the real painting: the shadow of a hand on a coat, a missing eyebrow, Fuji hiding behind a wave.
 - **Read to me.** Pages and captions can be read aloud with the device's built-in voice.
 - **Real restorer tips.** Each results screen ends with one line about how real conservators work: test first, be gentle, keep repairs undo-able, write it down.
-- **Written for early readers.** All kid-facing text averages 8.3 words per sentence (Flesch–Kincaid grade 2.5), and the test suite fails if anyone makes it harder.
+- **Written for early readers.** The notebook pages and restorer tips average 8.3 words per sentence (Flesch–Kincaid grade 2.5), and the test suite fails if anyone makes them harder.
 - **Safe by design.** No ads, purchases, accounts, chat or analytics. Progress stays in the browser. Sharing a before/after clip only happens when the player taps Share, through the device's own share sheet.
 
 A **Parents & teachers** page in Settings covers what players learn and how to use it in class.
@@ -122,14 +134,15 @@ npm run preview      # serve dist/ on http://localhost:4173
 `?stage=12` jumps to an unlocked stage; `?qa` unlocks everything.
 
 ## Tests
-- **Unit (Vitest):** `npm test` runs 65 tests, including the musical score (every note in key) and the notebook (sentence length and reading grade).
-- **Browser (Playwright):** `npm run test:e2e` builds the production bundle and runs 8 flows on desktop and phone: menu layout, real grime removal, routing, the cast page, scrub progress, a full stage win, the notebook and the parents page.
+- **Unit (Vitest):** `npm test` runs 78 tests, including the musical score (every note in key) and the notebook (sentence length and reading grade).
+- **Browser (Playwright):** `npm run test:e2e` builds the production bundle and runs 14 flows on desktop and phone: menu layout, real grime removal, routing, the cast page, scrub progress, a full stage win, the notebook, the parents page, and the one-minute game from first wipe to peel.
 - **Autoplay regression:** `node scripts/autoplay-all.mjs 1-30` runs the built-in solver on every stage against a running dev server.
 
 ## Status: the honest version
 Playable today and live. What is verified and what isn't is in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). In short:
 - All 30 stages load and are interactive; the automated solver finishes 27. Stages 25, 29 and 30 haven't been confirmed winnable by the solver.
 - No full human playtest on real phones yet, including the share clip and read-aloud, which depend on device features.
+- The one-minute game has been played through in Chromium and in WebKitGTK (a relative of Safari), not on a real iPhone, and no children, art teachers or conservators have tried it yet.
 - The 30 notebook facts were written from well-documented sources and are pending review by a teacher.
 
 ## Credits & a friendly warning

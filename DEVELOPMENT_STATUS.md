@@ -1,14 +1,18 @@
 # Development status — 2026-12-24
 
-## One-minute v2 prototype — 2026-12-24 (branch `v2-botched`, not deployed)
-- `v2.html` + `src/v2/`: one painting, start to finish. Rub the dirt off, shine a lamp to find the hidden green curtain, paint a new face, read about it in The Daily Daub, peel the sheet off. The existing game is unchanged at `/`.
+## One-minute v2, release candidate — 2026-12-26 (branch `v2-botched`, not deployed)
+- `v2.html` + `src/v2/`: two paintings (*Girl with a Pearl Earring*, *Mona Lisa*), start to finish. Rub the dirt off, shine a lamp to find a secret, paint a new face, read about it in The Daily Daub, peel the sheet off, go to the next painting, then on to the big game. `/v2?p=mona` starts with Mona Lisa.
+- Everything that differs between paintings is in `src/v2/paintings.ts` and `WORDS` in `src/v2/text.ts`. A new painting needs an entry in each plus three layers from `scripts/make-v2-art.py`.
+- The big game at `/` gains one link ("New: Paint a face"), and its stars/notebook row now shows on short phones too (stars stay hidden on the narrowest and sideways ones).
+- "Read to me" reads every label and speech bubble with the device voice. If a picture fails to load, the game says so and offers "Try again".
 - The silly face goes on a clear sheet, never on the painting, and nothing calls it a restoration. The peel teaches that real repairs should be removable. `tests/unit/v2.test.ts` guards that wording.
 - Every step has a no-drawing button ("Clean it for me", "Show me", "Let Pip paint it").
-- Art layers are baked by `scripts/make-v2-art.py`. The curtain is our guess at what the Mauritshuis scans describe, and the game says so.
+- Art layers are baked by `scripts/make-v2-art.py`. The curtain is our guess at what the Mauritshuis scans describe. The eyebrows follow Pascal Cotte's 2007 reading of his own scans; it is one engineer's claim, and some art historians have been skeptical of his findings. The game says "one expert thinks" and "our best guess".
 - The room is a real old-master gallery: silk damask wall, carved gilt frame and oak chevron floor, all baked by `scripts/make-v2-room.py`. On wide screens the label hangs beside the painting, next to two neighbours. It replaced a plain white wall that looked cheap.
 - The label is an engraved brass nameplate. When a player hangs their face, a handwritten note is taped over it, and it peels off with the face.
 - The painted face comes alive on the wall (`src/v2/alive.ts`): it blinks, then sneezes, giggles and burps when poked. It moves whatever the player drew by guessing where the eyes and mouth are. With reduced motion on, only the words, sounds and crew react.
-- Not verified: real phones, real players, and review by an art teacher or conservator. No daily painting yet.
+- Verified: 78 unit tests, 28/28 Playwright runs, layouts from 320×568 to 1920×1080 including phones held sideways, a full round played in WebKitGTK 2.52. Ready to play in 1.3–1.5 s on a simulated slow phone (4× slower CPU, 9 Mbps, 85 ms); about 1 MB in total.
+- Not verified: real phones (iOS Safari above all), the share sheet, how the sounds and read-aloud voice come across, real players, and review by an art teacher or conservator.
 
 ## Typography and buttons — 2026-11-14 (live, commit `df921c5`)
 - Six-step type scale (12–22px) replaces about 30 ad-hoc sizes; nothing a player reads is below 12px. Higher contrast on faint text; tabular digits for scores.

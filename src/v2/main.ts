@@ -8,20 +8,23 @@ import { drawHero, type HeroId, type WorkerState } from '../art/crew';
 import { audio, haptic } from '../core/audio';
 import { clear, h } from '../ui/dom';
 import { ICONS } from '../ui/icons';
-import { COLORS, H, PIP_FACE, W, drawBlank, drawStroke, thicken, type ColorId, type Pt, type Stroke } from './paint';
+import { canSpeak, speak, stopSpeaking } from '../ui/speak';
+import { COLORS, H, W, drawBlank, drawStroke, thicken, type ColorId, type Pt, type Stroke } from './paint';
 import { wake, type Gag } from './alive';
 import { compose, frontPage } from './paper';
+import { PAINTINGS, type Painting } from './paintings';
 import { PIP_VERDICT, TEXT, seconds, verdict } from './text';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, calm ? Math.min(ms, 60) : ms));
 const load = async (n: string) => { const i = new Image(); i.src = `./art/v2/${n}.jpg`; await i.decode(); return i; };
-const art = { dirty: load('dirty'), clean: load('clean'), curtain: load('curtain') };
+const pictures = new Map<string, Record<'dirty' | 'clean' | 'secret', Promise<HTMLImageElement>>>();
+const artOf = ({ id }: Painting) => { let a = pictures.get(id); if (!a) { a = { dirty: load(`${id}/dirty`), clean: load(`${id}/clean`), secret: load(`${id}/secret`) }; Object.values(a).forEach((p) => p.catch(() => {})); pictures.set(id, a); } return a; };
 const SITE = 'masterpiece-mayhem.pages.dev/v2'; // the shared picture outlives any preview address
-const link = `https://${SITE}`;
+const linkTo = (p: Painting) => `https://${SITE}${p === PAINTINGS[0] ? '' : `?p=${p.id}`}`;
 
 // ---------------------------------------------------------------- the room
-const under = h('img', { alt: 'Girl with a Pearl Earring, by Johannes Vermeer', draggable: 'false' });
+const under = h('img', { alt: '', draggable: 'false' });
 const top = h('canvas', { width: W, height: H, class: 'top' });
 const paint = h('canvas', { width: W, height: H });
 const sheet = h('div', { class: 'sheet', hidden: true }, paint, ...['a', 'b', 'c', 'd'].map((t) => h('i', { class: `tape ${t}` })));
@@ -37,8 +40,15 @@ const mute = h('button', { class: 'mute', type: 'button', 'aria-label': 'Mute so
   const off = mute.getAttribute('aria-pressed') !== 'true';
   mute.setAttribute('aria-pressed', String(off)); audio.setSound(!off);
 } });
-const room = h('main', { class: 'room' }, h('i', { class: 'side l' }), h('i', { class: 'side r' }), mute, h('div', { class: 'frame' }, stage, yell, hint), card, h('div', { class: 'floor' }, bubble, crew), bar);
+/** For players who can't read yet: every new label and speech bubble is read out loud. */
+const read = canSpeak() && h('button', { class: 'mute read', type: 'button', 'aria-label': 'Read to me', 'aria-pressed': 'false', html: ICONS.ear, onclick: () => {
+  const on = read && read.getAttribute('aria-pressed') !== 'true';
+  if (read) read.setAttribute('aria-pressed', String(on)); if (on) tell(); else stopSpeaking();
+} });
+const tell = () => { if (read && read.getAttribute('aria-pressed') === 'true') speak([...(bubble.hidden ? [] : [bubble]), ...card.querySelectorAll('small, b, span, em')].map((e) => e.textContent!.replace(/[.]?$/, '.')).join(' ')); };
+const room = h('main', { class: 'room' }, h('i', { class: 'side l' }), h('i', { class: 'side r' }), mute, read, h('div', { class: 'frame' }, stage, yell, hint), card, h('div', { class: 'floor' }, bubble, crew), bar);
 document.getElementById('v2')!.append(room);
+for (const el of [card, bubble]) new MutationObserver(() => el.textContent && tell()).observe(el, { childList: true });
 audio.setMusic(false); // a quiet gallery: the rubbing is the soundtrack
 addEventListener('pointerdown', () => audio.unlock());
 
@@ -92,11 +102,13 @@ function makeStamp(soft: boolean) {
 }
 
 /** Rub the top picture away to show the one under it. Resolves when enough is gone. */
-function rub(o: { over: HTMLImageElement; radius: number; need: number; lamp?: boolean; demo?: Pt[] }) {
+function rub(o: { over: HTMLImageElement; radius: number; need: number; lamp?: boolean; demo?: Pt[]; spot?: Painting['spot'] }) {
   return new Promise<void>((resolve) => {
     const g = top.getContext('2d')!, stamp = makeStamp(!!o.lamp);
     top.style.opacity = '1'; g.globalCompositeOperation = 'source-over'; g.drawImage(o.over, 0, 0, W, H); g.globalCompositeOperation = 'destination-out';
     const GX = 25, GY = 30, seen = new Uint8Array(GX * GY);
+    const inSpot = (x: number, y: number) => !o.spot || Math.hypot(x - o.spot[0], y - o.spot[1]) < o.spot[2];
+    let total = 0; for (let cy = 0; cy < GY; cy++) for (let cx = 0; cx < GX; cx++) if (inSpot(((cx + 0.5) / GX) * W, ((cy + 0.5) / GY) * H)) total++;
     let last: Pt | null = null, count = 0, ticks = 0, over = false, quiet = 0;
     const mark = (p: Pt) => {
       const a = last ?? p, n = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / (o.radius * 0.14)));
@@ -104,11 +116,11 @@ function rub(o: { over: HTMLImageElement; radius: number; need: number; lamp?: b
         const x = a[0] + ((p[0] - a[0]) * i) / n, y = a[1] + ((p[1] - a[1]) * i) / n;
         g.drawImage(stamp, x - o.radius, y - o.radius, o.radius * 2, o.radius * 2);
         const r = o.radius * 0.72;
-        for (let cy = 0; cy < GY; cy++) for (let cx = 0; cx < GX; cx++) if (!seen[cy * GX + cx] && Math.hypot(((cx + 0.5) / GX) * W - x, ((cy + 0.5) / GY) * H - y) < r) { seen[cy * GX + cx] = 1; count++; }
+        for (let cy = 0; cy < GY; cy++) for (let cx = 0; cx < GX; cx++) if (!seen[cy * GX + cx] && Math.hypot(((cx + 0.5) / GX) * W - x, ((cy + 0.5) / GY) * H - y) < r) { seen[cy * GX + cx] = 1; if (inSpot(((cx + 0.5) / GX) * W, ((cy + 0.5) / GY) * H)) count++; }
       }
       last = p; moveTool(p);
-      tool.style.setProperty('--dirt', String(Math.min(1, count / seen.length + 0.15)));
-      if (Math.floor((count / seen.length) * 12) > ticks) { ticks++; haptic(8); if (o.lamp) audio.play('sparkle', { vol: 0.35, pitch: 1 + ticks * 0.05 }); }
+      tool.style.setProperty('--dirt', String(Math.min(1, count / total + 0.15)));
+      if (Math.floor((count / total) * 12) > ticks) { ticks++; haptic(8); if (o.lamp) audio.play('sparkle', { vol: 0.35, pitch: 1 + ticks * 0.05 }); }
     };
     const finish = async () => {
       if (over) return; over = true; stop(); clearInterval(hush); audio.stopLoops();
@@ -117,8 +129,8 @@ function rub(o: { over: HTMLImageElement; radius: number; need: number; lamp?: b
     };
     const stop = follow({
       down: (p) => { hint.textContent = ''; last = null; mark(p); },
-      move: (p) => { const d = last ? Math.hypot(p[0] - last[0], p[1] - last[1]) : 0; mark(p); if (!o.lamp) audio.setLoop('scrub', Math.min(1, 0.35 + d / 60)); quiet = 0; if (count / seen.length >= o.need) void finish(); },
-      up: () => { last = null; audio.stopLoops(); if (count / seen.length >= o.need) void finish(); },
+      move: (p) => { const d = last ? Math.hypot(p[0] - last[0], p[1] - last[1]) : 0; mark(p); if (!o.lamp) audio.setLoop('scrub', Math.min(1, 0.35 + d / 60)); quiet = 0; if (count / total >= o.need) void finish(); },
+      up: () => { last = null; audio.stopLoops(); if (count / total >= o.need) void finish(); },
     });
     const hush = setInterval(() => { if (++quiet > 1) audio.setLoop('scrub', 0); }, 90); // finger held still
     tool.className = `tool ${o.lamp ? 'lamp' : 'swab'}`; tool.hidden = false;
@@ -130,11 +142,11 @@ function rub(o: { over: HTMLImageElement; radius: number; need: number; lamp?: b
 const sweep = (pts: Pt[], n: number): Pt[] => Array.from({ length: n }, (_, i) => { const u = (i / (n - 1)) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(u)), f = u - k; return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f]; });
 
 // ---------------------------------------------------------------- painting
-function paintFace() {
+function paintFace(on: Painting) {
   return new Promise<{ strokes: Stroke[]; seconds: number; byPip: boolean }>((resolve) => {
     const g = paint.getContext('2d')!;
     let strokes: Stroke[] = [], color: ColorId = 'black', width = 46, began = 0, byPip = false;
-    const redraw = () => { g.clearRect(0, 0, W, H); drawBlank(g); strokes.forEach((s) => drawStroke(g, s)); sync(); };
+    const redraw = () => { g.clearRect(0, 0, W, H); drawBlank(g, on.face, on.skin); strokes.forEach((s) => drawStroke(g, s)); sync(); };
     const sync = () => { done.disabled = undo.disabled = !strokes.length; };
     const swatches = (Object.keys(COLORS) as ColorId[]).map((c) => h('button', { type: 'button', class: 'dot', style: `--c:${COLORS[c]}`, 'aria-label': c, 'aria-pressed': String(c === color), onclick: () => {
       color = c; swatches.forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('aria-label') === c))); audio.play('squish', { vol: 0.5 });
@@ -147,7 +159,7 @@ function paintFace() {
     const done = go('Done', end);
     const pip = go('Let Pip paint it', async () => {
       stop(); byPip = true; began ||= performance.now(); strokes = []; redraw(); [pip, undo, done, ...sizes, ...swatches].forEach((b) => (b.disabled = true));
-      for (const s of PIP_FACE) { strokes.push(s); drawStroke(g, s); audio.play('squish', { vol: 0.35 }); await wait(130); }
+      for (const s of on.pip) { strokes.push(s); drawStroke(g, s); audio.play('squish', { vol: 0.35 }); await wait(130); }
       await wait(500); end();
     }, 'plain');
     const stop = follow({
@@ -161,7 +173,7 @@ function paintFace() {
 }
 
 // ---------------------------------------------------------------- the newspaper
-async function openPaper(page: HTMLCanvasElement, headline: string) {
+async function openPaper(page: HTMLCanvasElement, headline: string, link: string) {
   const blob = await new Promise<Blob>((r) => page.toBlob((b) => r(b!), 'image/jpeg', 0.9));
   const file = new File([blob], 'the-daily-daub.jpg', { type: 'image/jpeg' });
   const words = `“${headline}” I painted her a new face. Your turn: ${link}`;
@@ -177,54 +189,61 @@ async function openPaper(page: HTMLCanvasElement, headline: string) {
 }
 
 // ---------------------------------------------------------------- one minute, start to finish
-async function play() {
-  mood = {};
-  clear(card);
-  const c = TEXT.clean;
+let left = PAINTINGS.length;
+async function play(p: Painting) {
+  left--; mood = {}; sheet.hidden = true;
+  clear(card); clear(bar);
+  const c = p.words, art = artOf(p);
+  under.alt = `${c.title}, by ${c.who}`;
+  p.zoom.forEach((z, i) => stage.style.setProperty(['--zoom', '--zx', '--zy'][i], i ? `${z}%` : String(z)));
+  yell.style.top = `${p.yell}%`;
   card.append(h('small', null, c.who), h('b', null, h('i', null, c.title)), h('span', null, c.made));
   const dirty = await art.dirty;
   top.getContext('2d')!.drawImage(dirty, 0, 0, W, H);
   const clean = await art.clean;
   under.src = clean.src; step('clean'); hint.textContent = TEXT.cleanHint;
-  await rub({ over: dirty, radius: 84, need: 0.86, demo: sweep([[300, 420], [560, 480], [330, 500]], 34) });
-  mood = { pip: 'cheer' }; say(TEXT.cleanDone);
-  await new Promise<void>((r) => show(go(TEXT.cleanNext, r)));
+  await rub({ over: dirty, radius: 84, need: 0.86, demo: sweep(p.demo, 34) });
+  mood = { pip: 'cheer' }; say(c.cleanDone);
+  await new Promise<void>((r) => show(go(c.cleanNext, r)));
 
-  mood = {}; step('look'); under.src = (await art.curtain).src; hint.textContent = TEXT.lookHint; say(['Look closer', 'The dark wall has a secret.']);
-  await rub({ over: clean, radius: 190, need: 0.5, lamp: true });
-  mood = { bristle: 'cheer', pip: 'cheer' }; say(TEXT.lookDone);
+  mood = {}; step('look'); under.src = (await art.secret).src; hint.textContent = TEXT.lookHint; say(c.look);
+  await rub({ over: clean, radius: 190, need: p.spot ? 0.65 : 0.5, spot: p.spot, lamp: true });
+  mood = { bristle: 'cheer', pip: 'cheer' }; say(c.lookDone);
   await new Promise<void>((r) => show(go(TEXT.lookNext, r)));
-  await repaint(clean);
+  await repaint(p, clean);
 }
 
-async function repaint(clean: HTMLImageElement) {
+async function repaint(p: Painting, clean: HTMLImageElement) {
   under.src = clean.src; top.style.opacity = '0'; bubble.hidden = true; mood = {};
   sheet.className = 'sheet'; paint.className = ''; sheet.hidden = false; step('paint'); say(TEXT.paint);
-  const { strokes, seconds: s, byPip } = await paintFace();
+  const { strokes, seconds: s, byPip } = await paintFace(p);
   thicken(paint.getContext('2d')!);
-  const v = byPip ? PIP_VERDICT : verdict({ seconds: s, strokes: strokes.length, colors: new Set(strokes.map((x) => x.color)).size });
-  const page = frontPage(compose(clean, paint), { ...v, seconds: s, site: SITE });
+  const v = byPip ? PIP_VERDICT : verdict({ seconds: s, strokes: strokes.length, colors: new Set(strokes.map((x) => x.color)).size }, p.words.lines);
+  const page = frontPage(compose(clean, paint), p.photo, { ...v, seconds: s, site: SITE });
 
   clear(bar); clear(card); step('hang'); audio.play('whoosh');
-  card.append(h('div', { class: 'note' }, h('b', null, TEXT.note.title), h('em', null, byPip ? TEXT.note.pip : TEXT.note.me), h('span', null, `${byPip ? 'Sponge' : 'Finger'} on plastic, ${seconds(s)}`)));
+  card.append(h('div', { class: 'note' }, h('b', null, p.words.newTitle), h('em', null, byPip ? TEXT.note.pip : TEXT.note.me), h('span', null, `${byPip ? 'Sponge' : 'Finger'} on plastic, ${seconds(s)}`)));
   await wait(750);
   audio.play('thud'); haptic(30); mood = { pip: 'scared', bristle: 'scared', mo: 'scared' };
   await wait(900);
   bubble.textContent = v.critic; bubble.hidden = false; audio.play('boing', { vol: 0.6 });
-  const news = () => go('Read the news', async () => openPaper(await page, v.headline));
+  let seenNews = false;
+  const news = () => go('Read the news', async () => { seenNews = true; await openPaper(await page, v.headline, linkTo(p)); });
+  const following = left > 0 ? PAINTINGS[(PAINTINGS.indexOf(p) + 1) % PAINTINGS.length] : null;
+  if (following) artOf(following); // have it ready
   // surprise: she is alive
-  const speak = (kind: Gag) => {
+  const shout = (kind: Gag) => {
     yell.textContent = TEXT.yell[kind]; yell.classList.remove('on'); void yell.offsetWidth; yell.classList.add('on');
     bubble.textContent = TEXT.gasp[kind]; bubble.hidden = false; haptic(kind === 'sneeze' ? 60 : 20);
     mood = kind === 'giggle' ? { pip: 'cheer', bristle: 'scared', mo: 'cheer' } : { pip: 'scared', bristle: 'scared', mo: kind === 'burp' ? 'cheer' : 'scared' };
   };
-  const face = calm ? null : wake(paint, strokes, (kind, part) => {
+  const face = calm ? null : wake(paint, strokes, p, (kind, part) => {
     if (kind === 'sneeze' && part === 'start') { audio.play('inhale'); mood = {}; return; }
-    audio.play(kind === 'sneeze' ? 'choo' : kind); speak(kind);
+    audio.play(kind === 'sneeze' ? 'choo' : kind); shout(kind);
     if (part === 'choo') { room.classList.remove('jolt'); void room.offsetWidth; room.classList.add('jolt'); }
   });
   const order: Gag[] = ['sneeze', 'giggle', 'burp']; let next = 0;
-  const poke = () => { hint.textContent = ''; const kind = order[next % 3]; if (face ? face.poke(kind) : (audio.play(kind === 'sneeze' ? 'choo' : kind), speak(kind), true)) next++; };
+  const poke = () => { hint.textContent = ''; const kind = order[next % 3]; if (face ? face.poke(kind) : (audio.play(kind === 'sneeze' ? 'choo' : kind), shout(kind), true)) next++; };
   const still = follow({ down: poke, move: () => {} });
   const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poke(); } };
   stage.tabIndex = 0; stage.setAttribute('role', 'button'); stage.setAttribute('aria-label', TEXT.poke); stage.addEventListener('keydown', key);
@@ -234,11 +253,15 @@ async function repaint(clean: HTMLImageElement) {
     sleep(); clear(bar); bubble.hidden = true; audio.play('peel'); sheet.classList.add('off'); card.firstElementChild?.classList.add('off');
     await wait(950);
     sheet.hidden = true; mood = { pip: 'cheer', bristle: 'cheer', mo: 'cheer' }; step('safe'); say(TEXT.safe); audio.play('success');
-    show(go('Paint again', () => void repaint(clean)), Object.assign(news(), { className: 'plain' }));
+    const onward = following ? go(TEXT.next, () => { history.replaceState(null, '', `?p=${following.id}`); start(following); }) : h('a', { class: 'go', href: './' }, TEXT.big);
+    show(onward, seenNews ? go(TEXT.again, () => void repaint(p, clean), 'plain') : Object.assign(news(), { className: 'plain' }));
   }, 'plain'));
   await wait(1600);
   while (document.querySelector('dialog')) await wait(400); // let them finish the news
   if (room.dataset.step !== 'hang' || next) return;
   poke(); hint.textContent = TEXT.poke; // the first one is free
 }
-void play();
+const start = (p: Painting) => {
+  play(p).catch(() => { hint.textContent = ''; tool.hidden = true; say(TEXT.lost); show(go('Try again', () => location.reload())); });
+};
+start(PAINTINGS.find((p) => p.id === new URLSearchParams(location.search).get('p')) ?? PAINTINGS[0]);

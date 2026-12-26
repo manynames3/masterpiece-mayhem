@@ -16,7 +16,7 @@ export function compose(painting: CanvasImageSource, sheet: HTMLCanvasElement) {
 export interface Story { headline: string; critic: string; seconds: number; site: string }
 
 /** Draws the front page: big headline, big picture, because most people will see it as a small picture in a chat. */
-export async function frontPage(art: HTMLCanvasElement, s: Story) {
+export async function frontPage(art: HTMLCanvasElement, photo: number, s: Story) {
   await Promise.all([document.fonts.load(`900 100px ${HEAD}`), document.fonts.load(`700 30px ${BODY}`), document.fonts.load(`400 30px ${BODY}`)]);
   const c = document.createElement('canvas'); c.width = PW; c.height = PH;
   const g = c.getContext('2d')!;
@@ -37,7 +37,7 @@ export async function frontPage(art: HTMLCanvasElement, s: Story) {
   const lh = size * 0.84, top = 158 + (298 - lh * lines.length) / 2 + size * 0.74;
   lines.forEach((t, i) => g.fillText(t, PW / 2, top + i * lh));
 
-  g.drawImage(art, 0, 215, W, 640, 44, 456, PW - 88, (PW - 88) * 0.64);
+  g.drawImage(art, 0, photo, W, 640, 44, 456, PW - 88, (PW - 88) * 0.64);
   const y = 456 + (PW - 88) * 0.64;
 
   g.textAlign = 'left'; g.fillStyle = '#161416';

@@ -5,6 +5,7 @@ import type { SaveStore } from '../core/save';
 import type { App } from './app';
 import { h } from './dom';
 import { icon } from './icons';
+import { canSpeak, speak, stopSpeaking } from './speak';
 
 /** A painting's notebook page unlocks once any of its three stages is restored. */
 export function stagesFor(id: PaintingId): number[] {
@@ -16,17 +17,6 @@ export function pageUnlocked(save: SaveStore, id: PaintingId) {
 }
 export const pagesUnlocked = (save: SaveStore) => PAINTING_ORDER.filter((id) => pageUnlocked(save, id)).length;
 
-/** Read text aloud with the device's built-in voice (for early readers). */
-const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
-export function speak(text: string) {
-  if (!canSpeak()) return;
-  const synth = window.speechSynthesis;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.08;
-  synth.speak(u);
-}
-const stopSpeaking = () => { if (canSpeak()) window.speechSynthesis.cancel(); };
 const readBtn = (get: () => string, cls = 'btn secondary small') =>
   canSpeak() ? h('button', { class: `${cls} read-aloud`, 'data-testid': 'read-aloud', 'aria-label': 'Read to me', onclick: (e: Event) => { e.stopPropagation(); speak(get()); }, html: cls.includes('icon-btn') ? icon('sound') : `${icon('sound')} Read to me` }) : null;
 

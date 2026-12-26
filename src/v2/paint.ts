@@ -5,18 +5,18 @@ export type ColorId = keyof typeof COLORS;
 export type Pt = [number, number];
 export interface Stroke { color: ColorId; size: number; pts: Pt[] }
 
-const FACE: Pt[] = [[329, 348], [315, 415], [309, 503], [326, 592], [355, 670], [415, 711], [474, 700], [548, 659], [614, 600], [646, 548], [562, 452], [511, 400], [444, 355], [385, 336]];
+export const box = (pts: Pt[]) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; };
 
 /** An empty face to paint on. */
-export function drawBlank(g: CanvasRenderingContext2D) {
+export function drawBlank(g: CanvasRenderingContext2D, face: Pt[], skin: [string, string]) {
   g.beginPath();
-  FACE.forEach((p, i) => {
-    const n = FACE[(i + 1) % FACE.length], mx = (p[0] + n[0]) / 2, my = (p[1] + n[1]) / 2;
-    if (i === 0) { const l = FACE[FACE.length - 1]; g.moveTo((l[0] + p[0]) / 2, (l[1] + p[1]) / 2); }
+  face.forEach((p, i) => {
+    const n = face[(i + 1) % face.length], mx = (p[0] + n[0]) / 2, my = (p[1] + n[1]) / 2;
+    if (i === 0) { const l = face[face.length - 1]; g.moveTo((l[0] + p[0]) / 2, (l[1] + p[1]) / 2); }
     g.quadraticCurveTo(p[0], p[1], mx, my);
   });
-  const f = g.createLinearGradient(310, 340, 640, 700);
-  f.addColorStop(0, '#f3d9c2'); f.addColorStop(1, '#dcb698');
+  const { x0, y0, x1, y1 } = box(face), f = g.createLinearGradient(x0, y0, x1, y1);
+  f.addColorStop(0, skin[0]); f.addColorStop(1, skin[1]);
   g.fillStyle = f; g.fill();
 }
 
@@ -59,22 +59,6 @@ export function thicken(g: CanvasRenderingContext2D) {
   g.putImageData(d, 0, 0);
 }
 
-const dab = (color: ColorId, x: number, y: number, r: number): Stroke => ({
+export const dab = (color: ColorId, x: number, y: number, r: number): Stroke => ({
   color, size: r, pts: Array.from({ length: 34 }, (_, k): Pt => { const q = Math.min(1, k / 14) * r * 0.5; return [x + Math.cos(k * 0.36) * q, y + Math.sin(k * 0.36) * q]; }),
 });
-/** Pip's own attempt: for players who can't or don't want to draw. */
-export const PIP_FACE: Stroke[] = [
-  { color: 'skin', size: 96, pts: [[362, 400], [366, 500], [390, 610], [430, 660]] },
-  { color: 'skin', size: 96, pts: [[430, 400], [450, 520], [480, 650]] },
-  { color: 'skin', size: 96, pts: [[500, 450], [540, 540], [545, 610]] },
-  { color: 'skin', size: 80, pts: [[560, 500], [600, 550], [580, 590]] },
-  dab('red', 552, 560, 52), dab('white', 378, 452, 74), dab('white', 508, 476, 56), dab('brown', 392, 444, 32), dab('blue', 498, 486, 26), dab('black', 394, 442, 15), dab('black', 497, 487, 12),
-  { color: 'black', size: 11, pts: [[328, 448], [344, 406], [382, 394], [420, 412], [430, 442]] },
-  { color: 'black', size: 10, pts: [[470, 470], [492, 438], [526, 436], [552, 464]] },
-  { color: 'brown', size: 22, pts: [[334, 384], [372, 354], [416, 368]] },
-  { color: 'brown', size: 17, pts: [[474, 414], [512, 420], [552, 410]] },
-  { color: 'brown', size: 13, pts: [[446, 470], [450, 520], [452, 556], [424, 568], [402, 560]] },
-  { color: 'red', size: 44, pts: [[368, 604], [398, 640], [446, 652], [496, 632], [522, 602]] },
-  { color: 'white', size: 19, pts: [[382, 608], [408, 630], [446, 638], [488, 622], [508, 604]] },
-  { color: 'red', size: 5, pts: [[414, 622], [416, 642]] }, { color: 'red', size: 5, pts: [[446, 626], [447, 650]] }, { color: 'red', size: 5, pts: [[476, 616], [480, 638]] },
-];

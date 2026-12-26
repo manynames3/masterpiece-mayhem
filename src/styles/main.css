@@ -704,6 +704,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--gold-b
 
 /* title: notebook link in the meta row */
 .menu-notebook { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: inherit; font: inherit; box-shadow: 0 0 0 1.5px rgba(232, 196, 106, 0.4) inset; background: rgba(246, 239, 227, 0.06); }
+.menu-new { white-space: nowrap; letter-spacing: 0; color: #2b1608; background: linear-gradient(#f9d57d, #e5a834); box-shadow: none; text-decoration: none; }
 .menu-notebook svg { width: 16px; height: 16px; color: var(--gold-bright); }
 .menu-notebook:hover { background: rgba(246, 239, 227, 0.12); }
 

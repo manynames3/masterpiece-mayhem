@@ -366,16 +366,19 @@
   .mbtn-play .mbtn-medal { width: 46px; height: 46px; }
   .mbtn-play .mbtn-label { font-size: var(--fs-2xl); }
   .menu-row .mbtn { min-height: 64px; }
-  .menu-meta { display: none; }
   .menu-actions { gap: 8px; }
 }
+@media (max-width: 359px) { .menu-meta { gap: 8px; } .menu-meta > span { display: none; } }
 /* landscape phones: side by side again, compact */
 @media (max-height: 520px) and (min-width: 600px) {
   .menu-layout { grid-template-columns: minmax(260px, 42%) 1fr; grid-template-rows: auto 1fr; grid-template-areas: 'brand scene' 'actions scene'; padding: 14px 24px 22px; }
   .menu-brand { align-items: flex-start; text-align: left; }
   .menu-logo { align-items: flex-start; }
   .logo-master { font-size: 30px; } .logo-word { font-size: 46px; }
-  .logo-sub, .menu-eyebrow, .menu-meta { display: none; }
+  .logo-sub, .menu-eyebrow { display: none; }
+  .menu-meta { gap: 10px; padding: 0; font-size: var(--fs-xs); }
+  .menu-meta > span { display: none; }
+  .menu-foot { left: 24px; right: auto; max-width: 42%; text-align: left; margin-right: auto; padding-left: 24px; }
   .menu-row { flex-direction: row; }
   .menu-row .mbtn { flex-direction: column; min-height: 54px; padding: 4px; gap: 2px; text-align: center; justify-content: center; }
   .menu-row .mbtn-sub { display: none; }

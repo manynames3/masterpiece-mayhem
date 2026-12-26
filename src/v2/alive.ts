@@ -1,5 +1,6 @@
 /** Brings the player's own drawing to life: it blinks, and giggles, burps or sneezes when poked. */
-import { COLORS, H, W, drawBlank, drawStroke, thicken, type Stroke } from './paint';
+import { COLORS, H, W, box, drawBlank, drawStroke, thicken, type Stroke } from './paint';
+import type { Painting } from './paintings';
 
 export type Gag = 'giggle' | 'burp' | 'sneeze';
 export const GAGS: Record<Gag, number> = { giggle: 1.1, burp: 1.3, sneeze: 1.8 }; // seconds
@@ -22,25 +23,29 @@ export function pose(gag: Gag | null, t: number): Pose {
   return { lid: 0, jaw: 0, big: 0, wob: 0 };
 }
 
-/** Guess where the eyes and mouth are: paint in the top half and paint in the bottom half. */
-export function features(strokes: Stroke[]) {
+const GAP = 110;
+type Spots = Pick<Painting, 'eyes' | 'mouth' | 'face'>;
+/** Guess where the eyes and mouth are: paint in the top half of the face and paint in the bottom half. */
+export function features(strokes: Stroke[], on: Spots) {
+  const { y0, y1 } = box(on.face), half = (on.eyes + on.mouth) / 2;
   const top: number[] = [], low: number[] = [];
-  for (const s of strokes) if (s.color !== 'skin') for (const [, y] of s.pts) if (y > 340 && y < 720) (y < 540 ? top : low).push(y);
+  for (const s of strokes) if (s.color !== 'skin') for (const [, y] of s.pts) if (y > y0 && y < y1) (y < half ? top : low).push(y);
   const mid = (a: number[], or: number) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : or);
-  const mouth = mid(low, 625);
-  return { eyes: Math.min(mid(top, 460), mouth - 150), mouth }; // kept apart so the two moves never fold the paint over
+  const mouth = mid(low, on.mouth);
+  return { eyes: Math.min(mid(top, on.eyes), mouth - GAP), mouth }; // kept apart so the two moves never fold the paint over
 }
 
 const near = (d: number, r: number) => { const k = Math.max(0, 1 - Math.abs(d) / r); return k * k * (3 - 2 * k); };
 /** Where a row of paint moves to: rows by the eyes squeeze together, rows by the mouth spread apart. */
 export const row = (y: number, f: { eyes: number; mouth: number }, p: Pose) =>
-  y - (y - f.eyes) * 0.86 * p.lid * near(y - f.eyes, 105) + (y - f.mouth) * 0.95 * p.jaw * near(y - f.mouth, 110);
+  y - (y - f.eyes) * 0.86 * p.lid * near(y - f.eyes, 84) + (y - f.mouth) * 0.95 * p.jaw * near(y - f.mouth, 88);
 
 const copy = (from?: HTMLCanvasElement) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!; if (from) g.drawImage(from, 0, 0); return [c, g] as const; };
 
-export function wake(canvas: HTMLCanvasElement, strokes: Stroke[], onGag: (g: Gag, part: 'start' | 'choo') => void) {
-  const f = features(strokes), g = canvas.getContext('2d')!;
-  const [flat, fg] = copy(); drawBlank(fg); thicken(fg);
+export function wake(canvas: HTMLCanvasElement, strokes: Stroke[], on: Painting, onGag: (g: Gag, part: 'start' | 'choo') => void) {
+  const { x0, y0, x1, y1 } = box(on.face), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const f = features(strokes, on), g = canvas.getContext('2d')!;
+  const [flat, fg] = copy(); drawBlank(fg, on.face, on.skin); thicken(fg);
   // its shadow is drawn once here: a live CSS shadow is too slow on old phones
   const [skin, sg] = copy(); sg.shadowColor = 'rgba(20,8,0,.5)'; sg.shadowBlur = 8; sg.shadowOffsetX = 3; sg.shadowOffsetY = 6; sg.drawImage(flat, 0, 0);
   canvas.classList.add('alive');
@@ -58,7 +63,7 @@ export function wake(canvas: HTMLCanvasElement, strokes: Stroke[], onGag: (g: Ga
     const t = (now - began) / 1000;
     if (gag === 'sneeze' && !blew && t >= CHOO) {
       blew = true; onGag('sneeze', 'choo');
-      for (let i = 0; i < 26; i++) { const a = 1.9 + Math.random() * 1.7, v = 500 + Math.random() * 1100; drops.push({ x: 440, y: f.mouth, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 160, r: 4 + Math.random() ** 2 * 17, c: SPRAY[i % SPRAY.length], life: 0.25 + Math.random() * 0.4 }); }
+      for (let i = 0; i < 26; i++) { const a = 1.9 + Math.random() * 1.7, v = 500 + Math.random() * 1100; drops.push({ x: cx - 30, y: f.mouth, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 160, r: 4 + Math.random() ** 2 * 17, c: SPRAY[i % SPRAY.length], life: 0.25 + Math.random() * 0.4 }); }
       drops = drops.slice(-90);
     }
     if (gag && t > GAGS[gag]) { gag = null; blink = now + 1200; }
@@ -69,8 +74,8 @@ export function wake(canvas: HTMLCanvasElement, strokes: Stroke[], onGag: (g: Ga
     still = rest;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
     // grow only: shrinking would let the real face peek out
-    const z = 1 + p.big; g.setTransform(z, 0, 0, z, 470 * (1 - z), 530 * (1 - z));
-    g.drawImage(skin, 290, 320, 380, 410, 290, 320, 380, 410);
+    const z = 1 + p.big; g.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z));
+    { const x = x0 - 20, y = y0 - 20, w = x1 - x0 + 40, h = y1 - y0 + 40; g.drawImage(skin, x, y, w, h, x, y, w, h); }
     const STEP = 4;
     for (let y = first; y < last; y += STEP) { const a = row(y, f, p), b = row(y + STEP, f, p); g.drawImage(ink, left, y, right - left, STEP, left + Math.sin(now / 90 + y / 38) * p.wob, a, right - left, b - a + 0.8); }
     g.setTransform(1, 0, 0, 1, 0, 0);

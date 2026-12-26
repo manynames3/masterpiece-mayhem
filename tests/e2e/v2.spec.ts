@@ -66,3 +66,56 @@ test('v2: can be finished without drawing at all', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Read the news' })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.card')).toContainText('Pip');
 });
+
+test('v2: Mona Lisa, then the next painting, then the big game', async ({ page }) => {
+  const press = (name: string) => page.getByRole('button', { name }).click();
+  /** clean, look, let Pip paint, peel */
+  const round = async (react: string) => { for (const b of ['Clean it for me', react, 'Show me', 'Now let me paint', 'Let Pip paint it', 'Peel it off']) await press(b); };
+  await page.goto('/v2.html?p=mona');
+  await press('Clean it for me'); await press('Wow');
+  // the lamp has to find her face: lighting up her sleeve is not enough
+  await page.waitForTimeout(300);
+  await drag(page, [[0.2, 0.9], [0.8, 0.9]]);
+  await expect(page.getByRole('button', { name: 'Show me' })).toBeVisible();
+  await drag(page, [[0.3, 0.2], [0.62, 0.2], [0.62, 0.35], [0.3, 0.35]]);
+  await expect(page.locator('.card')).toContainText('eyebrows');
+  for (const b of ['Now let me paint', 'Let Pip paint it', 'Peel it off', 'Next painting']) await press(b);
+  await expect(page.locator('.card')).toContainText('Pearl Earring');
+  await round('Eww');
+  await page.getByRole('link', { name: 'Play the big game' }).click();
+  await page.getByTestId('open-v2').click();
+  await expect(page.locator('.card')).toContainText('Pearl Earring');
+});
+
+test('v2: says so when a picture will not load', async ({ page }) => {
+  await page.route('**/art/v2/pearl/clean.jpg', (r) => r.abort());
+  await page.goto('/v2.html');
+  await expect(page.locator('.card')).toContainText('No picture');
+  await page.unroute('**/art/v2/pearl/clean.jpg');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.hint')).toHaveText('Rub the dirt off');
+});
+
+test('v2: reads the words out loud when asked', async ({ page }) => {
+  await page.addInitScript(() => { const said: string[] = []; Object.assign(window, { said }); window.speechSynthesis.speak = (u) => { said.push(u.text); }; });
+  await page.goto('/v2.html');
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said.join(' | '));
+  await page.getByRole('button', { name: 'Clean it for me' }).click();
+  await expect(page.locator('.card')).toContainText('So clean!');
+  expect(await said()).toBe('');
+  await page.getByRole('button', { name: 'Read to me' }).click();
+  expect(await said()).toContain('So clean!');
+  await page.getByRole('button', { name: 'Eww' }).click();
+  await expect.poll(said).toContain('The dark wall has a secret.');
+});
+
+test('v2: fits a phone held sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.goto('/v2.html');
+  for (const b of ['Clean it for me', 'Eww', 'Show me', 'Now let me paint', 'Let Pip paint it', 'Read the news']) {
+    const btn = page.getByRole('button', { name: b }); await btn.waitFor();
+    const r = (await btn.boundingBox())!, f = (await page.locator('.frame').boundingBox())!;
+    expect(r.y + r.height).toBeLessThanOrEqual(360); expect(f.y).toBeGreaterThanOrEqual(0); expect(f.y + f.height).toBeLessThanOrEqual(360); expect(f.height).toBeGreaterThan(280);
+    await btn.click();
+  }
+});
